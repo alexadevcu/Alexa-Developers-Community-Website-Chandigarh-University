@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import toast, { Toaster } from 'react-hot-toast';
 import {
   Plus, Trash2, Image as ImageIcon, Calendar, Edit3, X, CheckCircle2,
   Activity, LayoutDashboard, Clock, LogOut, Users, Link as LinkIcon, UserCircle, Archive, Pin, History,
-  Award, Globe, Upload, Zap
+  Award, Globe, Upload, Zap, ClipboardList, Download, ExternalLink, Mail
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchDriveFolderImages } from '../lib/driveExtractor';
@@ -73,11 +73,25 @@ interface Sponsor {
   created_at?: string;
 }
 
+interface CoreTeamApplication {
+  id: string;
+  name?: string | null;
+  uid: string;
+  email: string;
+  year: string;
+  degree: string;
+  resume: string;
+  team: string;
+  reason: string;
+  status?: string | null;
+  created_at?: string;
+}
+
 // ─── Drive link → embed URL ──────────────────────────────────────────────────
-const toDirectImageUrl = (url: string | null): string | null => {
+const toDirectImageUrl = (url: string | null, width = 400): string | null => {
   if (!url) return null;
   const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (match) return `https://lh3.googleusercontent.com/d/${match[1]}`;
+  if (match) return `https://lh3.googleusercontent.com/d/${match[1]}=w${width}`;
   return url;
 };
 
@@ -90,17 +104,19 @@ const ROLE_CATEGORIES = [
 ];
 
 // ─── Member Avatar Helper ─────────────────────────────────────────────────────
-const MemberAvatar: React.FC<{ url: string | null; name: string; size?: string }> = ({ url, name, size = 'w-14 h-14' }) => {
-  const imgUrl = toDirectImageUrl(url);
+const MemberAvatar: React.FC<{ url: string | null; name: string; size?: string }> = memo(({ url, name, size = 'w-14 h-14' }) => {
+  const imgUrl = toDirectImageUrl(url, 160);
   return (
     <div className={`${size} rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0`}>
       {imgUrl ? (
-        <img src={imgUrl} alt={name} className="w-full h-full object-cover"
+        <img key={imgUrl} src={imgUrl} alt={name} className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={(e) => { 
             const img = e.currentTarget;
             const match = url?.match(/\/d\/([a-zA-Z0-9_-]+)/) || url?.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-            const fallback = match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000` : null;
+            const fallback = match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w300` : null;
             if (fallback && img.src !== fallback) {
               img.src = fallback;
             } else {
@@ -114,12 +130,14 @@ const MemberAvatar: React.FC<{ url: string | null; name: string; size?: string }
       </div>
     </div>
   );
-};
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 const Admin: React.FC = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'events' | 'team' | 'legacy' | 'hall_of_fame' | 'sponsors'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'team' | 'legacy' | 'hall_of_fame' | 'sponsors' | 'applications'>('events');
+  const loadedTabsRef = useRef<Set<string>>(new Set());
+  const [applicationsLoaded, setApplicationsLoaded] = useState(false);
 
   // ── Auth ──
   const handleLogout = async () => {
@@ -133,6 +151,7 @@ const Admin: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsSearchTerm, setEventsSearchTerm] = useState('');
+  const deferredEventsSearch = useDeferredValue(eventsSearchTerm);
   const [eventsStatusFilter, setEventsStatusFilter] = useState<'all' | 'upcoming' | 'completed' | 'archived'>('all');
   const [eventsSortBy, setEventsSortBy] = useState<'date_desc' | 'date_asc' | 'name'>('date_desc');
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -144,8 +163,8 @@ const Admin: React.FC = () => {
 
   const filteredAndSortedEvents = React.useMemo(() => {
     let result = events;
-    if (eventsSearchTerm) {
-      const lowerQuery = eventsSearchTerm.toLowerCase();
+    if (deferredEventsSearch) {
+      const lowerQuery = deferredEventsSearch.toLowerCase();
       result = result.filter(e => 
         e.name.toLowerCase().includes(lowerQuery) || 
         (e.type && e.type.toLowerCase().includes(lowerQuery)) ||
@@ -159,15 +178,13 @@ const Admin: React.FC = () => {
         result = result.filter(e => e.status === eventsStatusFilter && !e.is_archived);
       }
     }
-    return result.sort((a, b) => {
+    return [...result].sort((a, b) => {
       if (eventsSortBy === 'date_desc') return new Date(b.event_date).getTime() - new Date(a.event_date).getTime();
       if (eventsSortBy === 'date_asc') return new Date(a.event_date).getTime() - new Date(b.event_date).getTime();
       if (eventsSortBy === 'name') return a.name.localeCompare(b.name);
       return 0;
     });
-  }, [events, eventsSearchTerm, eventsStatusFilter, eventsSortBy]);
-
-  useEffect(() => { fetchEvents(); }, []);
+  }, [events, deferredEventsSearch, eventsStatusFilter, eventsSortBy]);
 
   const fetchEvents = async () => {
     setEventsLoading(true);
@@ -401,17 +418,19 @@ const Admin: React.FC = () => {
   const [memberPhotoPreview, setMemberPhotoPreview] = useState<string | null>(null);
   const [isMemberSaving, setIsMemberSaving] = useState(false);
 
+  const deferredTeamSearch = useDeferredValue(teamSearchTerm);
+
   const filteredAndSortedMembers = React.useMemo(() => {
     let result = members;
-    if (teamSearchTerm) {
-      const lowerQuery = teamSearchTerm.toLowerCase();
+    if (deferredTeamSearch) {
+      const lowerQuery = deferredTeamSearch.toLowerCase();
       result = result.filter(m => 
         m.name.toLowerCase().includes(lowerQuery) || 
         m.role.toLowerCase().includes(lowerQuery) ||
         (m.batch_year && m.batch_year.toLowerCase().includes(lowerQuery))
       );
     }
-    return result.sort((a, b) => {
+    return [...result].sort((a, b) => {
       if (teamSortBy === 'order_index') return a.order_index - b.order_index;
       if (teamSortBy === 'name') return a.name.localeCompare(b.name);
       if (teamSortBy === 'role') {
@@ -426,9 +445,7 @@ const Admin: React.FC = () => {
       if (teamSortBy === 'batch_year') return (b.batch_year || '').localeCompare(a.batch_year || '');
       return 0;
     });
-  }, [members, teamSearchTerm, teamSortBy]);
-
-  useEffect(() => { fetchMembers(); }, []);
+  }, [members, deferredTeamSearch, teamSortBy]);
 
   const fetchMembers = async () => {
     setMembersLoading(true);
@@ -512,8 +529,6 @@ const Admin: React.FC = () => {
   });
   const [hofPhotoPreview, setHofPhotoPreview] = useState<string | null>(null);
   const [isHofSaving, setIsHofSaving] = useState(false);
-
-  useEffect(() => { fetchHofEntries(); }, []);
 
   const fetchHofEntries = async () => {
     setHofLoading(true);
@@ -601,10 +616,6 @@ const Admin: React.FC = () => {
       setLegacyLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchLegacyMembers();
-  }, []);
 
   const resetLegacyForm = () => {
     setLegacyForm({
@@ -702,10 +713,12 @@ const Admin: React.FC = () => {
     }
   };
 
+  const deferredLegacySearch = useDeferredValue(legacySearchTerm);
+
   const filteredLegacyMembers = React.useMemo(() => {
     let result = legacyMembers;
-    if (legacySearchTerm) {
-      const q = legacySearchTerm.toLowerCase();
+    if (deferredLegacySearch) {
+      const q = deferredLegacySearch.toLowerCase();
       result = result.filter(m =>
         m.name.toLowerCase().includes(q) ||
         m.company.toLowerCase().includes(q) ||
@@ -717,7 +730,7 @@ const Admin: React.FC = () => {
       result = result.filter(m => m.role === legacyRoleFilter);
     }
     return result;
-  }, [legacyMembers, legacySearchTerm, legacyRoleFilter]);
+  }, [legacyMembers, deferredLegacySearch, legacyRoleFilter]);
 
   // ══════════════════════════════════════════════════════════════════════
   //  SPONSORS STATE & LOGIC
@@ -731,8 +744,6 @@ const Admin: React.FC = () => {
   const [sponsorFile, setSponsorFile] = useState<File | null>(null);
   const [sponsorLogoPreview, setSponsorLogoPreview] = useState<string | null>(null);
   const [isSponsorSaving, setIsSponsorSaving] = useState(false);
-
-  useEffect(() => { fetchSponsors(); }, []);
 
   const fetchSponsors = async () => {
     setSponsorsLoading(true);
@@ -831,11 +842,274 @@ const Admin: React.FC = () => {
     }
   };
 
+  const deferredSponsorsSearch = useDeferredValue(sponsorsSearchTerm);
+
   const filteredSponsors = React.useMemo(() => {
-    if (!sponsorsSearchTerm) return sponsors;
-    const q = sponsorsSearchTerm.toLowerCase();
+    if (!deferredSponsorsSearch) return sponsors;
+    const q = deferredSponsorsSearch.toLowerCase();
     return sponsors.filter(s => s.name.toLowerCase().includes(q) || (s.website_url && s.website_url.toLowerCase().includes(q)));
-  }, [sponsors, sponsorsSearchTerm]);
+  }, [sponsors, deferredSponsorsSearch]);
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  CORE TEAM APPLICATIONS STATE & LOGIC
+  // ══════════════════════════════════════════════════════════════════════
+  const [applications, setApplications] = useState<CoreTeamApplication[]>([]);
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [applicationsSearchTerm, setApplicationsSearchTerm] = useState('');
+  const [applicationsTeamFilter, setApplicationsTeamFilter] = useState('all');
+  const [applicationsStatusFilter, setApplicationsStatusFilter] = useState('all');
+  const [signedResumeUrls, setSignedResumeUrls] = useState<Record<string, string>>({});
+  const [isHiringOpen, setIsHiringOpen] = useState<boolean>(true);
+  const [hiringLoading, setHiringLoading] = useState<boolean>(true);
+  const [isUpdatingHiring, setIsUpdatingHiring] = useState<boolean>(false);
+
+  const extractResumeStoragePath = (resumeValue?: string | null): string | null => {
+    if (!resumeValue) return null;
+    if (resumeValue.startsWith('resumes/')) {
+      return resumeValue.slice('resumes/'.length);
+    }
+    const match = resumeValue.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/resumes\/([^?#]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  };
+
+  const getSafeHttpUrl = (url?: string | null): string | null => {
+    if (!url) return null;
+    try {
+      const parsed = new URL(url.trim());
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const resolveResumeUrl = (resumeValue?: string | null): string | null => {
+    if (!resumeValue) return null;
+    const storagePath = extractResumeStoragePath(resumeValue);
+    if (storagePath) {
+      return signedResumeUrls[storagePath] || getSafeHttpUrl(resumeValue);
+    }
+    return getSafeHttpUrl(resumeValue);
+  };
+
+  const fetchHiringStatus = async () => {
+    setHiringLoading(true);
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'core_team_hiring_open')
+      .maybeSingle();
+
+    if (!error && data && typeof data.value === 'boolean') {
+      setIsHiringOpen(data.value);
+    }
+    setHiringLoading(false);
+  };
+
+  const handleToggleHiring = async () => {
+    const nextValue = !isHiringOpen;
+    setIsUpdatingHiring(true);
+    const { error } = await supabase
+      .from('site_settings')
+      .upsert(
+        {
+          key: 'core_team_hiring_open',
+          value: nextValue,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key' }
+      );
+
+    setIsUpdatingHiring(false);
+
+    if (error) {
+      toast.error('Failed to update hiring status: ' + error.message);
+      return;
+    }
+
+    setIsHiringOpen(nextValue);
+    toast.success(nextValue ? 'Core Team hiring is now OPEN' : 'Core Team hiring is now CLOSED');
+  };
+
+  const fetchApplications = async () => {
+    setApplicationsLoading(true);
+    let { data, error } = await supabase
+      .from('core_team_applications')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    // Fallback in case the existing table doesn't have a created_at column
+    if (error) {
+      const retry = await supabase.from('core_team_applications').select('*');
+      data = retry.data;
+      error = retry.error;
+    }
+
+    if (!error && data) {
+      setApplications(data);
+      const storagePaths = Array.from(
+        new Set(data.map((app: CoreTeamApplication) => extractResumeStoragePath(app.resume)).filter((p: string | null): p is string => Boolean(p)))
+      );
+      if (storagePaths.length > 0) {
+        const { data: signedData } = await supabase.storage
+          .from('resumes')
+          .createSignedUrls(storagePaths, 7200);
+        if (signedData) {
+          const urlMap: Record<string, string> = {};
+          signedData.forEach((item) => {
+            if (item.path && item.signedUrl) {
+              urlMap[item.path] = item.signedUrl;
+            }
+          });
+          setSignedResumeUrls(urlMap);
+        }
+      } else {
+        setSignedResumeUrls({});
+      }
+    }
+    setApplicationsLoaded(true);
+    setApplicationsLoading(false);
+  };
+
+  // Lazy-load data only when each tab is first opened
+  useEffect(() => {
+    if (loadedTabsRef.current.has(activeTab)) return;
+    loadedTabsRef.current.add(activeTab);
+
+    if (activeTab === 'events') fetchEvents();
+    else if (activeTab === 'team') fetchMembers();
+    else if (activeTab === 'hall_of_fame') fetchHofEntries();
+    else if (activeTab === 'legacy') fetchLegacyMembers();
+    else if (activeTab === 'sponsors') fetchSponsors();
+    else if (activeTab === 'applications') {
+      fetchApplications();
+      fetchHiringStatus();
+    }
+  }, [activeTab]);
+
+  const handleApplicationStatusChange = async (id: string, status: string) => {
+    const { error } = await supabase
+      .from('core_team_applications')
+      .update({ status })
+      .eq('id', id);
+
+    if (error) {
+      toast.error('Failed to update status: ' + error.message);
+      return;
+    }
+    setApplications(prev => prev.map(app => (app.id === id ? { ...app, status } : app)));
+    toast.success(`Application marked as ${status}`);
+  };
+
+  const cleanupUploadedResumes = async (resumeUrls: Array<string | null | undefined>) => {
+    const paths = resumeUrls.map(extractResumeStoragePath).filter((p): p is string => Boolean(p));
+    if (paths.length === 0) return;
+    await supabase.storage.from('resumes').remove(paths);
+  };
+
+  const handleApplicationDelete = async (id: string, uid: string) => {
+    if (!window.confirm(`Delete application from "${uid}"? Cannot be undone.`)) return;
+    const targetApp = applications.find(app => app.id === id);
+    const { error } = await supabase.from('core_team_applications').delete().eq('id', id);
+    if (!error) {
+      await cleanupUploadedResumes([targetApp?.resume]);
+      setApplications(prev => prev.filter(app => app.id !== id));
+      toast.success('Application deleted');
+    } else {
+      toast.error('Error: ' + error.message);
+    }
+  };
+
+  const handleBulkDeleteApplications = async () => {
+    if (filteredApplications.length === 0) {
+      toast.error('No applications to delete');
+      return;
+    }
+    const isFiltered = applicationsSearchTerm.trim() !== '' || applicationsTeamFilter !== 'all' || applicationsStatusFilter !== 'all';
+    const promptMsg = isFiltered
+      ? `Delete the ${filteredApplications.length} filtered application(s)? Cannot be undone.`
+      : `Delete ALL ${filteredApplications.length} core team application(s)? Cannot be undone.`;
+    if (!window.confirm(promptMsg)) return;
+
+    const idsToDelete = filteredApplications.map(app => app.id);
+    const resumeUrls = filteredApplications.map(app => app.resume);
+    const chunkSize = 100;
+    for (let i = 0; i < idsToDelete.length; i += chunkSize) {
+      const chunk = idsToDelete.slice(i, i + chunkSize);
+      const { error } = await supabase
+        .from('core_team_applications')
+        .delete()
+        .in('id', chunk);
+      if (error) {
+        toast.error('Error: ' + error.message);
+        return;
+      }
+    }
+
+    await cleanupUploadedResumes(resumeUrls);
+    const deletedSet = new Set(idsToDelete);
+    setApplications(prev => prev.filter(app => !deletedSet.has(app.id)));
+    toast.success(`Deleted ${idsToDelete.length} application(s)`);
+  };
+
+  const applicationTeams = React.useMemo(() => {
+    const teams = new Set(applications.map(a => a.team).filter(Boolean));
+    return Array.from(teams);
+  }, [applications]);
+
+  const deferredApplicationsSearch = useDeferredValue(applicationsSearchTerm);
+
+  const filteredApplications = React.useMemo(() => {
+    return applications.filter(app => {
+      const matchesTeam = applicationsTeamFilter === 'all' || app.team === applicationsTeamFilter;
+      const currentStatus = (app.status || 'pending').toLowerCase();
+      const matchesStatus = applicationsStatusFilter === 'all' || currentStatus === applicationsStatusFilter;
+      const q = deferredApplicationsSearch.trim().toLowerCase();
+      const matchesSearch = !q ||
+        app.name?.toLowerCase().includes(q) ||
+        app.uid?.toLowerCase().includes(q) ||
+        app.email?.toLowerCase().includes(q) ||
+        app.degree?.toLowerCase().includes(q) ||
+        app.team?.toLowerCase().includes(q) ||
+        app.reason?.toLowerCase().includes(q);
+      return matchesTeam && matchesStatus && matchesSearch;
+    });
+  }, [applications, applicationsTeamFilter, applicationsStatusFilter, deferredApplicationsSearch]);
+
+  const handleExportApplicationsCsv = () => {
+    if (filteredApplications.length === 0) {
+      toast.error('No applications to export');
+      return;
+    }
+    const escapeCsv = (val: string | null | undefined) => {
+      let str = String(val ?? '');
+      // Mitigate CSV formula injection in spreadsheet tools
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const headers = ['Name', 'UID', 'Email', 'Year', 'Degree', 'Team', 'Status', 'Resume', 'Reason', 'Submitted At'];
+    const rows = filteredApplications.map(app => [
+      escapeCsv(app.name || ''),
+      escapeCsv(app.uid),
+      escapeCsv(app.email),
+      escapeCsv(app.year),
+      escapeCsv(app.degree),
+      escapeCsv(app.team),
+      escapeCsv(app.status || 'pending'),
+      escapeCsv(resolveResumeUrl(app.resume) || app.resume),
+      escapeCsv(app.reason),
+      escapeCsv(app.created_at || ''),
+    ].join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `core-team-applications-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   // ══════════════════════════════════════════════════════════════════════
   //  RENDER
@@ -845,12 +1119,12 @@ const Admin: React.FC = () => {
       <Toaster position="top-right" toastOptions={{ className: 'font-semibold text-sm rounded-xl border border-slate-200 shadow-sm' }} />
 
       {/* Header Bar */}
-      <div className="bg-white border-b border-slate-200 px-6 md:px-12 py-4 flex items-center justify-between sticky top-16 z-20">
+      <div className="bg-white border-b border-slate-200 px-6 md:px-12 py-4 flex items-center justify-between sticky top-16 z-20 transform-gpu">
         <h1 className="text-2xl font-display font-black text-slate-800 flex items-center gap-3">
           <LayoutDashboard size={26} className="text-[#0ea5e9]" /> Admin Hub
         </h1>
         <button onClick={handleLogout}
-          className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-all flex items-center gap-2 text-sm font-semibold">
+          className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors flex items-center gap-2 text-sm font-semibold">
           <LogOut size={15} /> Logout
         </button>
       </div>
@@ -863,10 +1137,11 @@ const Admin: React.FC = () => {
           { key: 'legacy', label: 'Legacy', icon: History },
           { key: 'hall_of_fame', label: 'Hall of Fame', icon: Activity },
           { key: 'sponsors', label: 'Sponsors', icon: Award },
+          { key: 'applications', label: applicationsLoaded ? `Applications (${applications.length})` : 'Applications', icon: ClipboardList },
         ].map(({ key, label, icon: Icon }) => (
           <button key={key}
             onClick={() => setActiveTab(key as any)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm font-bold border-b-2 transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-6 py-4 text-sm font-bold border-b-2 transition-colors shrink-0 ${
               activeTab === key
                 ? 'border-[#0ea5e9] text-[#0ea5e9]'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -947,10 +1222,16 @@ const Admin: React.FC = () => {
                   <p className="text-slate-500 font-semibold">No events found.</p>
                 </div>
               ) : filteredAndSortedEvents.map(event => (
-                <div key={event.id} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col">
+                <div key={event.id} className="content-auto bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col">
                   <div className="relative h-44 bg-slate-100">
-                    <img src={event.poster_url || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800'}
-                      alt={event.name} className="w-full h-full object-cover" />
+                    <img
+                      src={toDirectImageUrl(event.poster_url, 600) || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600'}
+                      alt={event.name}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                     <div className="absolute top-2.5 left-2.5 flex gap-2">
                       <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded ${event.status === 'upcoming' ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'}`}>{event.status}</span>
                       <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-white text-[#0ea5e9]">{event.type}</span>
@@ -1077,7 +1358,7 @@ const Admin: React.FC = () => {
                   <p className="text-slate-500 font-semibold">No members found.</p>
                 </div>
               ) : filteredAndSortedMembers.map(m => (
-                <div key={m.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-4 hover:shadow-sm transition-all">
+                <div key={m.id} className="content-auto bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-4 hover:shadow-sm transition-shadow">
                   <MemberAvatar url={m.photo_url} name={m.name} />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-0.5">
@@ -1125,7 +1406,7 @@ const Admin: React.FC = () => {
                   <p className="text-slate-500 font-semibold">No entries yet. Add one above.</p>
                 </div>
               ) : hofEntries.map(entry => (
-                <div key={entry.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-4 hover:shadow-sm transition-all">
+                <div key={entry.id} className="content-auto bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-4 hover:shadow-sm transition-shadow">
                   <MemberAvatar url={entry.photo_url} name={entry.member_name} />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-0.5">
@@ -1187,7 +1468,7 @@ const Admin: React.FC = () => {
                   <p className="text-slate-500 font-semibold">No legacy members found.</p>
                 </div>
               ) : filteredLegacyMembers.map(member => (
-                <div key={member.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-all">
+                <div key={member.id} className="content-auto bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
                   <div className="flex items-start gap-4 mb-4">
                     <MemberAvatar url={member.photo_url || null} name={member.name} size="w-14 h-14" />
                     <div className="flex-1 min-w-0">
@@ -1257,14 +1538,17 @@ const Admin: React.FC = () => {
                   <p className="text-slate-500 font-semibold">No sponsors found. Click "Add Sponsor" above to add one.</p>
                 </div>
               ) : filteredSponsors.map(sponsor => {
-                const previewImg = toDirectImageUrl(sponsor.logo_url) || sponsor.logo_url;
+                const previewImg = toDirectImageUrl(sponsor.logo_url, 320) || sponsor.logo_url;
                 return (
-                  <div key={sponsor.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-all group">
+                  <div key={sponsor.id} className="content-auto bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow group">
                     <div>
                       <div className="h-28 w-full bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center p-4 mb-4 overflow-hidden group-hover:bg-slate-100/50 transition-colors">
                         <img 
                           src={previewImg} 
                           alt={sponsor.name} 
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
                           className="max-h-full max-w-full object-contain"
                           onError={(e) => {
                             (e.currentTarget as HTMLImageElement).src = 'https://placehold.co/200x80?text=Logo+Error';
@@ -1314,6 +1598,219 @@ const Admin: React.FC = () => {
             </div>
           </>
         )}
+
+        {/* ── APPLICATIONS TAB ───────────────────────────────────── */}
+        {activeTab === 'applications' && (
+          <>
+            {/* Hiring Status Toggle Card */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <h2 className="text-base font-bold text-slate-800">Core Team Hiring</h2>
+                  <span
+                    className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      isHiringOpen
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-red-50 text-red-700 border border-red-200'
+                    }`}
+                  >
+                    {hiringLoading ? 'Checking...' : isHiringOpen ? 'Open' : 'Closed'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-500">
+                  {isHiringOpen
+                    ? 'Students can currently apply for the Core Team from the Join page.'
+                    : 'Core Team applications are currently disabled on the Join page.'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isHiringOpen}
+                disabled={hiringLoading || isUpdatingHiring}
+                onClick={handleToggleHiring}
+                className={`inline-flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all border shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                  isHiringOpen
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    isHiringOpen ? 'bg-emerald-500' : 'bg-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      isHiringOpen ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </span>
+                <span>{isUpdatingHiring ? 'Updating...' : isHiringOpen ? 'Hiring On' : 'Hiring Off'}</span>
+              </button>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+              {[
+                { label: 'Total Applications', value: applications.length, icon: ClipboardList, color: 'text-blue-600 bg-blue-50' },
+                { label: 'Pending Review', value: applications.filter(a => !a.status || a.status === 'pending').length, icon: Clock, color: 'text-amber-600 bg-amber-50' },
+                { label: 'Shortlisted / Accepted', value: applications.filter(a => a.status === 'shortlisted' || a.status === 'accepted').length, icon: CheckCircle2, color: 'text-emerald-600 bg-emerald-50' },
+              ].map(({ label, value, icon: Icon, color }) => (
+                <div key={label} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-5">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
+                    <Icon size={24} />
+                  </div>
+                  <div>
+                    <p className="text-slate-500 text-xs font-mono uppercase tracking-widest">{label}</p>
+                    <p className="text-3xl font-display font-black text-slate-800">{value}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Filters & Export */}
+            <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center mb-6 gap-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                <input
+                  type="text"
+                  placeholder="Search by name, UID, email, degree, reason..."
+                  value={applicationsSearchTerm}
+                  onChange={(e) => setApplicationsSearchTerm(e.target.value)}
+                  className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] outline-none w-full sm:w-72"
+                />
+                <select
+                  value={applicationsTeamFilter}
+                  onChange={(e) => setApplicationsTeamFilter(e.target.value)}
+                  className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] outline-none cursor-pointer"
+                >
+                  <option value="all">All Teams</option>
+                  {applicationTeams.map(team => (
+                    <option key={team} value={team}>{team}</option>
+                  ))}
+                </select>
+                <select
+                  value={applicationsStatusFilter}
+                  onChange={(e) => setApplicationsStatusFilter(e.target.value)}
+                  className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] outline-none cursor-pointer"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="shortlisted">Shortlisted</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleExportApplicationsCsv}
+                  className="bg-[#0ea5e9] text-white px-5 py-2.5 rounded-xl font-bold hover:bg-[#0284c7] transition-all flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <Download size={18} /> Export CSV
+                </button>
+                {filteredApplications.length > 0 && (
+                  <button
+                    onClick={handleBulkDeleteApplications}
+                    className="bg-red-50 text-red-600 border border-red-200 px-4 py-2.5 rounded-xl font-bold hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-2"
+                    title="Delete currently listed applications"
+                  >
+                    <Trash2 size={17} /> Delete {applicationsSearchTerm.trim() || applicationsTeamFilter !== 'all' || applicationsStatusFilter !== 'all' ? `Filtered (${filteredApplications.length})` : 'All'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Applications List */}
+            <div className="space-y-4">
+              {applicationsLoading ? (
+                <div className="flex justify-center py-24">
+                  <div className="w-10 h-10 border-[3px] border-slate-200 border-t-[#0ea5e9] rounded-full animate-spin" />
+                </div>
+              ) : filteredApplications.length === 0 ? (
+                <div className="text-center py-20 bg-white rounded-2xl border border-slate-200">
+                  <ClipboardList size={36} className="text-slate-300 mx-auto mb-3" />
+                  <p className="text-slate-500 font-semibold">No core team applications found.</p>
+                </div>
+              ) : filteredApplications.map(app => {
+                const statusVal = (app.status || 'pending').toLowerCase();
+                const statusColors: Record<string, string> = {
+                  pending: 'bg-amber-50 text-amber-700 border-amber-200',
+                  reviewed: 'bg-blue-50 text-blue-700 border-blue-200',
+                  shortlisted: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                  accepted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                  rejected: 'bg-red-50 text-red-700 border-red-200',
+                };
+                return (
+                  <div key={app.id} className="content-auto bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-sm transition-shadow">
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {app.name && (
+                            <span className="font-bold text-slate-900 text-base">{app.name}</span>
+                          )}
+                          <span className="font-mono font-bold text-slate-700 text-sm bg-slate-100 px-2.5 py-0.5 rounded-full">{app.uid}</span>
+                          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0ea5e9]/10 text-[#0ea5e9]">
+                            {app.team}
+                          </span>
+                          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {app.year} · {app.degree}
+                          </span>
+                          {app.created_at && (
+                            <span className="text-xs text-slate-400">
+                              {new Date(app.created_at).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+                          <a href={`mailto:${app.email}`} className="inline-flex items-center gap-1.5 text-[#0ea5e9] hover:underline font-medium">
+                            <Mail size={14} /> {app.email}
+                          </a>
+                          {(() => {
+                            const resumeHref = resolveResumeUrl(app.resume);
+                            if (!resumeHref) return null;
+                            return (
+                              <a href={resumeHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#0ea5e9] font-medium">
+                                <ExternalLink size={14} /> {extractResumeStoragePath(app.resume) ? 'View Uploaded Resume' : 'View Resume'}
+                              </a>
+                            );
+                          })()}
+                        </div>
+
+                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                          {app.reason}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          value={statusVal}
+                          onChange={(e) => handleApplicationStatusChange(app.id, e.target.value)}
+                          className={`text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-xl border outline-none cursor-pointer ${statusColors[statusVal] || statusColors.pending}`}
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="reviewed">Reviewed</option>
+                          <option value="shortlisted">Shortlisted</option>
+                          <option value="accepted">Accepted</option>
+                          <option value="rejected">Rejected</option>
+                        </select>
+                        <button
+                          onClick={() => handleApplicationDelete(app.id, app.uid)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-white hover:bg-red-500 border border-red-200 px-3 py-2 rounded-xl transition-colors"
+                          title="Delete Application"
+                        >
+                          <Trash2 size={15} /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── EVENT MODAL ──────────────────────────────────────── */}
@@ -1322,8 +1819,8 @@ const Admin: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setEventModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 bg-slate-900/50" />
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }}
               className="relative w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
                 <h2 className="text-xl font-display font-bold text-slate-800">{editingEventId ? 'Edit Event' : 'Create Event'}</h2>
@@ -1539,8 +2036,8 @@ const Admin: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setMemberModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 bg-slate-900/50" />
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }}
               className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
                 <h2 className="text-xl font-display font-bold text-slate-800">{editingMemberId ? 'Edit Member' : 'Add Member'}</h2>
@@ -1661,8 +2158,8 @@ const Admin: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setHofModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 bg-slate-900/50" />
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }}
               className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
                 <h2 className="text-xl font-display font-bold text-slate-800">{editingHofId ? 'Edit Entry' : 'Add Entry'}</h2>
@@ -1740,8 +2237,8 @@ const Admin: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => { setLegacyModalOpen(false); resetLegacyForm(); }}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 bg-slate-900/50" />
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }}
               className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
                 <h2 className="text-xl font-display font-bold text-slate-800">
@@ -1871,8 +2368,8 @@ const Admin: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => { setSponsorModalOpen(false); resetSponsorForm(); }}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 bg-slate-900/50" />
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }}
               className="relative w-full max-w-xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
                 <h2 className="text-xl font-display font-bold text-slate-800">{editingSponsorId ? 'Edit Sponsor' : 'Add Sponsor'}</h2>

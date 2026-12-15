@@ -111,5 +111,128 @@ INSERT INTO sponsors (name, logo_url, website_url, order_index)
 SELECT 'Event Sponsor', 'https://raw.githubusercontent.com/alexadevcu/Alexa-Developers-Community-Website-Chandigarh-University/main/src/assets/Sponsors/WhatsApp%20Image%202025-09-02%20at%2019.47.04_1d5320e8.jpg', NULL, 8
 WHERE NOT EXISTS (SELECT 1 FROM sponsors WHERE name = 'Event Sponsor');
 
+-- 6. Site Settings Table (for Core Team Hiring On/Off toggle)
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE site_settings ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'site_settings' AND policyname = 'Public Read Access'
+  ) THEN
+    CREATE POLICY "Public Read Access" ON site_settings
+      FOR SELECT USING (true);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'site_settings' AND policyname = 'Admin All Access'
+  ) THEN
+    CREATE POLICY "Admin All Access" ON site_settings
+      FOR ALL TO authenticated
+      USING (true)
+      WITH CHECK (true);
+  END IF;
+END $$;
+
+-- Seed default Core Team hiring setting (open by default)
+INSERT INTO site_settings (key, value)
+VALUES ('core_team_hiring_open', 'true'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+-- 7. Core Team Applications Table & RLS Policies
+CREATE TABLE IF NOT EXISTS core_team_applications (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT,
+  uid TEXT NOT NULL,
+  email TEXT NOT NULL,
+  year TEXT NOT NULL,
+  degree TEXT NOT NULL,
+  resume TEXT NOT NULL,
+  team TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT DEFAULT 'pending',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Ensure name and status columns exist if table was already created earlier
+ALTER TABLE core_team_applications
+ADD COLUMN IF NOT EXISTS name TEXT,
+ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
+
+ALTER TABLE core_team_applications ENABLE ROW LEVEL SECURITY;
+
+-- Allow public inserts ONLY when Core Team hiring is open
+DROP POLICY IF EXISTS "Public Insert Access" ON core_team_applications;
+CREATE POLICY "Public Insert Access" ON core_team_applications
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    COALESCE((SELECT value = 'true'::jsonb FROM public.site_settings WHERE key = 'core_team_hiring_open'), true)
+  );
+
+-- Allow authenticated admins to view, update, and delete applications
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'core_team_applications' AND policyname = 'Admin All Access'
+  ) THEN
+    CREATE POLICY "Admin All Access" ON core_team_applications
+      FOR ALL TO authenticated
+      USING (true)
+      WITH CHECK (true);
+  END IF;
+END $$;
+
+-- 8. Create Private Storage Bucket for Core Team Resumes
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'resumes',
+  'resumes',
+  false,
+  5242880,
+  ARRAY[
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ]
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- Storage bucket policies for resumes (private: public insert only when hiring is open, admin read/delete)
+DROP POLICY IF EXISTS "Public Read for Applicant Resumes" ON storage.objects;
+DROP POLICY IF EXISTS "Public Upload for Applicant Resumes" ON storage.objects;
+CREATE POLICY "Public Upload for Applicant Resumes" ON storage.objects
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    bucket_id = 'resumes'
+    AND COALESCE((SELECT value = 'true'::jsonb FROM public.site_settings WHERE key = 'core_team_hiring_open'), true)
+  );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Admin Read for Applicant Resumes'
+  ) THEN
+    CREATE POLICY "Admin Read for Applicant Resumes" ON storage.objects
+      FOR SELECT TO authenticated
+      USING (bucket_id = 'resumes');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Admin Delete for Applicant Resumes'
+  ) THEN
+    CREATE POLICY "Admin Delete for Applicant Resumes" ON storage.objects
+      FOR DELETE TO authenticated
+      USING (bucket_id = 'resumes');
+  END IF;
+END $$;
+
 -- Optional: Refresh PostgREST schema cache
 NOTIFY pgrst, 'reload schema';

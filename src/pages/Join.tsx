@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Play, ArrowRight, ExternalLink, Sparkles } from 'lucide-react';
+import { Play, ArrowRight, ExternalLink, Sparkles, Lock } from 'lucide-react';
 import landingPoster from '../assets/Homepage/landing_poster.jpg';
 import CoreTeamApplyModal from '../components/CoreTeamApplyModal';
+import { supabase } from '../lib/supabase';
 
 const cuimsSteps = [
   { step: 1, title: "Log in to CUIMS", desc: "Access the official CUIMS portal using your university UID and password." },
@@ -20,6 +21,30 @@ const cuimsSteps = [
 const Join: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [isHiringOpen, setIsHiringOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchHiringStatus = async () => {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'core_team_hiring_open')
+        .maybeSingle();
+
+      if (!isMounted) return;
+      if (!error && data && typeof data.value === 'boolean') {
+        setIsHiringOpen(data.value);
+      } else {
+        setIsHiringOpen(true);
+      }
+    };
+
+    fetchHiringStatus();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <div className="w-full bg-surface text-on-surface pb-24" style={{ paddingTop: '100px' }}>
@@ -99,12 +124,23 @@ const Join: React.FC = () => {
         transition={{ duration: 0.8, delay: 0.5 }}
         className="flex flex-wrap items-center justify-center gap-4 px-6 mb-20"
       >
-        <button
-          onClick={() => setIsApplyModalOpen(true)}
-          className="px-8 py-4 bg-[#006783] text-white font-label-md font-bold uppercase tracking-wider rounded-full hover:bg-[#004d63] hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 cursor-pointer"
-        >
-          Apply for Core Team <Sparkles size={18} />
-        </button>
+        {isHiringOpen === false ? (
+          <button
+            type="button"
+            disabled
+            className="px-8 py-4 bg-slate-200 text-slate-600 font-label-md font-bold uppercase tracking-wider rounded-full flex items-center gap-2 cursor-not-allowed border border-slate-300"
+          >
+            Core Team Hiring Closed <Lock size={17} />
+          </button>
+        ) : (
+          <button
+            onClick={() => setIsApplyModalOpen(true)}
+            disabled={isHiringOpen === null}
+            className="px-8 py-4 bg-[#006783] text-white font-label-md font-bold uppercase tracking-wider rounded-full hover:bg-[#004d63] hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          >
+            Apply for Core Team <Sparkles size={18} />
+          </button>
+        )}
         <a
           href="https://uims.cuchd.in/"
           target="_blank"
@@ -172,20 +208,34 @@ const Join: React.FC = () => {
           <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-[#00caff] to-transparent opacity-50 group-hover:opacity-100 transition-opacity duration-500" />
           <h2 className="text-3xl md:text-4xl font-headline-lg font-bold text-[#001f2a] mb-6">Want to lead the ecosystem?</h2>
           <p className="text-[#006783] font-body-md text-base md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
-            We are constantly looking for exceptional talent to join the ADC Core Team. If you have the drive to architect operations, lead technical tracks, or shape the future of our community, step up to the challenge.
+            {isHiringOpen === false
+              ? 'Core Team applications are currently closed. Follow our WhatsApp channel or check back soon for the next recruitment cycle.'
+              : 'We are constantly looking for exceptional talent to join the ADC Core Team. If you have the drive to architect operations, lead technical tracks, or shape the future of our community, step up to the challenge.'}
           </p>
-          <button
-            onClick={() => setIsApplyModalOpen(true)}
-            className="inline-flex items-center justify-center px-10 py-4 bg-[#006783] border border-[#006783] text-white font-label-md font-bold uppercase tracking-[0.2em] hover:bg-[#004d63] transition-all duration-300 rounded-full shadow-lg hover:shadow-xl"
-          >
-            Apply for Core Team
-          </button>
+          {isHiringOpen === false ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center justify-center gap-2 px-10 py-4 bg-slate-200 border border-slate-300 text-slate-600 font-label-md font-bold uppercase tracking-[0.2em] rounded-full cursor-not-allowed"
+            >
+              <Lock size={16} /> Applications Closed
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsApplyModalOpen(true)}
+              disabled={isHiringOpen === null}
+              className="inline-flex items-center justify-center px-10 py-4 bg-[#006783] border border-[#006783] text-white font-label-md font-bold uppercase tracking-[0.2em] hover:bg-[#004d63] transition-all duration-300 rounded-full shadow-lg hover:shadow-xl disabled:opacity-60 disabled:cursor-wait"
+            >
+              Apply for Core Team
+            </button>
+          )}
         </div>
       </motion.div>
 
       <CoreTeamApplyModal
         isOpen={isApplyModalOpen}
         onClose={() => setIsApplyModalOpen(false)}
+        isHiringOpen={isHiringOpen !== false}
       />
     </div>
   );
