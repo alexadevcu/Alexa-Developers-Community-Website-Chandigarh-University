@@ -384,26 +384,25 @@ const Join: React.FC = () => {
 
   return (
     <div
-      className="w-full bg-surface text-on-surface pb-28 relative overflow-x-clip"
-      style={{ paddingTop: '100px' }}
+      className="w-full bg-surface text-on-surface pb-24 pt-24 sm:pt-28 relative overflow-x-clip"
     >
-      {/* Ambient Radial Glows + Subtle Dot Matrix */}
+      {/* Ambient Radial Glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-20 -left-32 w-[28rem] h-[28rem] rounded-full bg-[#00caff]/12 blur-3xl -z-0"
+        className="pointer-events-none fixed top-20 -left-32 w-[28rem] h-[28rem] rounded-full bg-[#00caff]/12 blur-3xl -z-0 hidden md:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed bottom-10 -right-32 w-[28rem] h-[28rem] rounded-full bg-[#006783]/12 blur-3xl -z-0"
+        className="pointer-events-none fixed bottom-10 -right-32 w-[28rem] h-[28rem] rounded-full bg-[#006783]/12 blur-3xl -z-0 hidden md:block"
       />
 
       {/* ── HERO HEADER ── */}
-      <div className="relative z-10 text-center px-6 mb-10">
+      <div className="relative z-10 text-center px-6 mb-8 sm:mb-10">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-[#00caff]/30 shadow-sm mb-6"
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-[#00caff]/30 shadow-sm mb-5"
         >
           <span
             className={`w-2 h-2 rounded-full ${
@@ -421,7 +420,7 @@ const Join: React.FC = () => {
           initial={{ opacity: 0, y: -18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-headline-xl tracking-tighter mb-6 font-bold drop-shadow-sm text-[#001f2a]"
+          className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-headline-xl tracking-tighter mb-4 sm:mb-6 font-bold drop-shadow-sm text-[#001f2a]"
         >
           JOIN THE{' '}
           <span className="bg-gradient-to-r from-[#006783] via-[#0ea5e9] to-[#00caff] bg-clip-text text-transparent">
@@ -435,21 +434,21 @@ const Join: React.FC = () => {
           className="text-on-surface-variant text-base md:text-lg max-w-2xl mx-auto leading-relaxed font-body-lg"
         >
           Become a part of an elite network of developers, designers, and innovators. Watch our
-          community showcase, apply for the Core Team, or register officially via CUIMS.
+          community showcase, apply for the Core Team, or follow the CUIMS registration process.
         </motion.p>
       </div>
 
       {/* ── VIDEO SHOWCASE CONTAINER ── */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.25 }}
-        className="relative z-10 mx-auto px-6 mb-12"
-        style={{ maxWidth: '920px' }}
+        transition={{ duration: 0.7, delay: 0.2 }}
+        className="relative z-10 mx-auto px-5 sm:px-6 mb-8 sm:mb-10"
+        style={{ maxWidth: '900px' }}
       >
-        <div className="p-2 sm:p-3 rounded-[2rem] bg-white/65 backdrop-blur-xl border border-white/80 shadow-[0_24px_70px_-15px_rgba(0,103,131,0.26)]">
+        <div className="p-2 sm:p-3 rounded-3xl sm:rounded-[2rem] bg-white/65 backdrop-blur-xl border border-white/80 shadow-[0_24px_70px_-15px_rgba(0,103,131,0.26)]">
           <div
-            className="relative rounded-[1.5rem] overflow-hidden bg-[#001f2a]"
+            className="relative rounded-2xl sm:rounded-[1.5rem] overflow-hidden bg-[#001f2a]"
             style={{ width: '100%', aspectRatio: '16/9', minHeight: '200px' }}
           >
             {!isPlaying ? (
@@ -515,16 +514,16 @@ const Join: React.FC = () => {
 
       {/* ── QUICK ACTION BUTTONS ── */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.35 }}
-        className="relative z-10 flex flex-wrap items-center justify-center gap-4 px-6 mb-20"
+        transition={{ duration: 0.6, delay: 0.25 }}
+        className="relative z-10 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 px-5 sm:px-6 mb-12 sm:mb-16"
       >
         {isHiringOpen === false ? (
           <button
             type="button"
             onClick={scrollToApplication}
-            className="px-8 py-4 bg-slate-200 text-slate-600 font-label-md font-bold uppercase tracking-wider rounded-full flex items-center gap-2 border border-slate-300 cursor-pointer"
+            className="px-8 py-4 bg-slate-200 text-slate-600 font-label-md font-bold text-sm uppercase tracking-wider rounded-full flex items-center justify-center gap-2 border border-slate-300 cursor-pointer"
           >
             Core Team Hiring Closed <Lock size={17} />
           </button>
@@ -532,7 +531,7 @@ const Join: React.FC = () => {
           <button
             type="button"
             onClick={scrollToApplication}
-            className="px-8 py-4 bg-gradient-to-r from-[#006783] to-[#005168] text-white font-label-md font-bold uppercase tracking-wider rounded-full hover:shadow-[0_12px_30px_-6px_rgba(0,202,255,0.45)] hover:-translate-y-0.5 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
+            className="px-8 py-4 bg-gradient-to-r from-[#006783] to-[#005168] text-white font-label-md font-bold text-sm uppercase tracking-wider rounded-full hover:shadow-[0_12px_30px_-6px_rgba(0,202,255,0.45)] hover:-translate-y-0.5 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
           >
             Apply for Core Team <Sparkles size={18} className="text-[#00caff]" />
           </button>
@@ -541,22 +540,19 @@ const Join: React.FC = () => {
           href={CUIMS_PORTAL_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-8 py-4 border-2 border-[#006783] text-[#006783] font-label-md font-bold uppercase tracking-wider rounded-full hover:bg-[#006783]/10 hover:-translate-y-0.5 transition-all flex items-center gap-2 bg-white/60 backdrop-blur-sm"
+          className="px-7 py-3.5 sm:px-8 sm:py-4 border-2 border-[#006783] text-[#006783] font-label-md font-bold text-sm uppercase tracking-wider rounded-full hover:bg-[#006783]/10 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 bg-white/60 backdrop-blur-sm"
         >
-          Open CUIMS Portal <ExternalLink size={18} />
+          Open CUIMS Portal <ExternalLink size={17} />
         </a>
         <a
           href={WHATSAPP_CHANNEL_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-8 py-4 border border-outline-variant/60 text-on-surface-variant hover:text-[#006783] hover:border-[#006783] font-label-md font-bold uppercase tracking-wider rounded-full hover:bg-white/80 transition-all flex items-center gap-2 bg-white/50 backdrop-blur-sm"
+          className="px-7 py-3.5 sm:px-8 sm:py-4 border border-outline-variant/60 text-on-surface-variant hover:text-[#006783] hover:border-[#006783] font-label-md font-bold text-sm uppercase tracking-wider rounded-full hover:bg-white/80 transition-all flex items-center justify-center gap-2 bg-white/50 backdrop-blur-sm"
         >
-          Join WhatsApp Channel <ArrowRight size={18} />
+          Join WhatsApp Channel <ArrowRight size={17} />
         </a>
       </motion.div>
-
-      {/* Divider */}
-      <div className="mx-auto mb-20 border-t border-outline-variant/30" style={{ maxWidth: '1000px' }} />
 
       {/* ══════════════════════════════════════════════════════════════════════
           CORE TEAM APPLICATION STUDIO (Glassmorphic Split Architecture)
@@ -564,12 +560,37 @@ const Join: React.FC = () => {
       <section
         id="core-team-apply"
         ref={formSectionRef}
-        className="relative z-10 px-6 max-w-6xl mx-auto mb-24 scroll-mt-24"
+        className="relative z-10 px-5 sm:px-6 max-w-6xl mx-auto mb-16 sm:mb-24 scroll-mt-24"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* LEFT COLUMN: Sticky Narrative + Recruitment Roadmap */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#006783]/10 border border-[#006783]/20 mb-5">
+        {/* Mobile Intro Header (always above the application form on mobile/tablet) */}
+        <div className="lg:hidden mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#006783]/10 border border-[#006783]/20 mb-3.5">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isHiringOpen === false ? 'bg-slate-400' : 'bg-[#00caff] animate-pulse'
+              }`}
+            />
+            <span className="font-label-sm text-[11px] font-bold uppercase tracking-widest text-[#006783]">
+              {isHiringOpen === false ? 'Applications Closed' : 'Core Team Recruitment'}
+            </span>
+          </div>
+
+          <h2 className="text-3xl sm:text-4xl font-headline-lg font-bold text-[#001f2a] mb-3 tracking-tight leading-tight">
+            Want to lead the{' '}
+            <span className="text-[#006783]">ecosystem?</span>
+          </h2>
+
+          <p className="text-on-surface-variant font-body-lg text-sm sm:text-base leading-relaxed">
+            We are constantly looking for exceptional talent to join the ADC Core Team. If you have
+            the drive to architect operations, lead technical tracks, or shape the future of our
+            community, step up to the challenge.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* LEFT COLUMN: Sticky Narrative + Recruitment Roadmap (below form on mobile) */}
+          <div className="order-2 lg:order-1 lg:col-span-5 lg:sticky lg:top-24">
+            <div className="hidden lg:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#006783]/10 border border-[#006783]/20 mb-4">
               <span
                 className={`w-2 h-2 rounded-full ${
                   isHiringOpen === false ? 'bg-slate-400' : 'bg-[#00caff] animate-pulse'
@@ -580,12 +601,12 @@ const Join: React.FC = () => {
               </span>
             </div>
 
-            <h2 className="text-3xl md:text-5xl font-headline-lg font-bold text-[#001f2a] mb-4 tracking-tight leading-tight">
+            <h2 className="hidden lg:block text-3xl md:text-5xl font-headline-lg font-bold text-[#001f2a] mb-4 tracking-tight leading-tight">
               Want to lead the{' '}
               <span className="text-[#006783]">ecosystem?</span>
             </h2>
 
-            <p className="text-on-surface-variant font-body-lg text-sm sm:text-base leading-relaxed mb-8">
+            <p className="hidden lg:block text-on-surface-variant font-body-lg text-sm sm:text-base leading-relaxed mb-7">
               We are constantly looking for exceptional talent to join the ADC Core Team. If you
               have the drive to architect operations, lead technical tracks, or shape the future of
               our community, step up to the challenge.
@@ -595,7 +616,7 @@ const Join: React.FC = () => {
             <div className="relative space-y-3.5 mb-6">
               <div
                 aria-hidden="true"
-                className="absolute left-[2.1rem] top-8 bottom-8 w-px bg-gradient-to-b from-[#00caff]/60 via-[#006783]/30 to-transparent hidden sm:block"
+                className="hidden sm:block absolute left-[2.1rem] top-8 bottom-8 w-px bg-gradient-to-b from-[#00caff]/60 via-[#006783]/30 to-transparent"
               />
               {recruitmentSteps.map((s) => (
                 <div
@@ -619,84 +640,85 @@ const Join: React.FC = () => {
 
             {/* Live Selected Tracks Preview OR WhatsApp Info */}
             {selectedTeams.length > 0 && !isSuccess ? (
-              <div className="rounded-3xl bg-white/75 backdrop-blur-xl border border-[#00caff]/40 p-5 shadow-sm">
-                <p className="font-label-sm text-[11px] font-bold uppercase tracking-widest text-[#006783] mb-2.5">
+              <div className="rounded-2xl sm:rounded-3xl bg-white/75 backdrop-blur-xl border border-[#00caff]/40 p-4 sm:p-5 shadow-sm">
+                <p className="font-label-sm text-[11px] font-bold uppercase tracking-widest text-[#006783] mb-2">
                   Selected Tracks ({selectedTeams.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5 sm:gap-2">
                   {selectedTeams.map((team) => (
                     <span
                       key={team}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#006783] text-white text-xs font-semibold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#006783] text-white text-[11px] sm:text-xs font-semibold"
                     >
-                      <Check size={12} /> {team}
+                      <Check size={11} /> {team}
                     </span>
                   ))}
                 </div>
               </div>
             ) : (
-              <div className="rounded-3xl bg-gradient-to-br from-[#001f2a] to-[#004d63] text-white p-5 flex items-start gap-3.5 shadow-lg">
-                <div className="w-10 h-10 rounded-2xl bg-[#25D366]/20 text-[#25D366] flex items-center justify-center shrink-0">
-                  <MessageCircle size={19} />
+              <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#001f2a] to-[#004d63] text-white p-4 sm:p-5 flex items-start gap-3 shadow-lg">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#25D366]/20 text-[#25D366] flex items-center justify-center shrink-0">
+                  <MessageCircle size={17} />
                 </div>
                 <div>
-                  <h4 className="font-headline-md text-sm font-bold text-[#00caff] mb-0.5">
+                  <h4 className="font-headline-md text-xs sm:text-sm font-bold text-[#00caff] mb-0.5">
                     Recruitment WhatsApp Group
                   </h4>
-                  <p className="text-xs text-white/80 leading-relaxed">
-                    Right after submitting your application, you&apos;ll unlock the Core Team
-                    Recruitment WhatsApp group link for interview slots and updates.
+                  <p className="text-[11px] sm:text-xs text-white/80 leading-relaxed">
+                    Right after submitting, you&apos;ll unlock the Core Team Recruitment WhatsApp
+                    group link for interview slots and updates.
                   </p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* RIGHT COLUMN: Elevated Glassmorphic Application Card */}
-          <div className="lg:col-span-7">
-            <div className="relative bg-white/85 backdrop-blur-2xl border border-white/80 rounded-[2.5rem] shadow-[0_24px_70px_-15px_rgba(0,103,131,0.22)] overflow-hidden">
+          {/* RIGHT COLUMN: Elevated Glassmorphic Application Card (first on mobile) */}
+          <div className="order-1 lg:order-2 lg:col-span-7">
+            <div className="relative bg-white/85 backdrop-blur-2xl border border-white/80 rounded-3xl sm:rounded-[2.5rem] shadow-[0_20px_55px_-15px_rgba(0,103,131,0.2)] overflow-hidden">
               {/* Top Gradient Accent Bar */}
               <div className="w-full h-1.5 bg-gradient-to-r from-[#00caff] via-[#0ea5e9] to-[#006783]" />
 
               {/* Progress + Section Status Strip */}
-              <div className="px-7 sm:px-9 pt-6 pb-5 border-b border-outline-variant/20 bg-surface/60">
-                <div className="flex items-center justify-between text-xs mb-2.5">
+              <div className="px-4 sm:px-9 pt-4 sm:pt-6 pb-3.5 sm:pb-5 border-b border-outline-variant/20 bg-surface/60">
+                <div className="flex items-center justify-between text-[11px] sm:text-xs mb-2">
                   <span className="font-label-sm uppercase tracking-widest text-on-surface-variant font-semibold">
                     Application Progress
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#006783]/10 font-mono font-bold text-[#006783]">
+                  <span className="px-2 py-0.5 rounded-full bg-[#006783]/10 font-mono font-bold text-[#006783]">
                     {isSuccess ? '100%' : `${progress.percent}%`}
                   </span>
                 </div>
-                <div className="h-2 w-full bg-outline-variant/20 rounded-full overflow-hidden mb-3.5">
+                <div className="h-1.5 sm:h-2 w-full bg-outline-variant/20 rounded-full overflow-hidden mb-3">
                   <div
                     className="h-full bg-gradient-to-r from-[#006783] via-[#0ea5e9] to-[#00caff] rounded-full transition-all duration-300 ease-out"
                     style={{ width: `${isSuccess ? 100 : progress.percent}%` }}
                   />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-4 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
                   {[
-                    { label: '01 Details', done: progress.detailsDone || isSuccess },
-                    { label: '02 Teams', done: progress.teamsDone || isSuccess },
-                    { label: '03 Resume', done: progress.resumeDone || isSuccess },
-                    { label: '04 Reason', done: progress.reasonDone || isSuccess },
+                    { label: '01 Details', short: 'Details', done: progress.detailsDone || isSuccess },
+                    { label: '02 Teams', short: 'Teams', done: progress.teamsDone || isSuccess },
+                    { label: '03 Resume', short: 'Resume', done: progress.resumeDone || isSuccess },
+                    { label: '04 Reason', short: 'Reason', done: progress.reasonDone || isSuccess },
                   ].map((stage) => (
                     <span
                       key={stage.label}
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-mono font-semibold border transition-all ${
+                      className={`inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold border transition-all ${
                         stage.done
                           ? 'bg-[#006783]/10 border-[#00caff]/50 text-[#006783]'
                           : 'bg-white/70 border-outline-variant/30 text-on-surface-variant'
                       }`}
                     >
-                      {stage.done && <Check size={11} strokeWidth={2.5} />}
-                      {stage.label}
+                      {stage.done && <Check size={10} strokeWidth={2.5} />}
+                      <span className="sm:hidden">{stage.short}</span>
+                      <span className="hidden sm:inline">{stage.label}</span>
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="p-7 sm:p-9">
+              <div className="p-5 sm:p-9">
                 {isHiringOpen === false ? (
                   <div className="py-12 px-4 text-center">
                     <div className="w-16 h-16 rounded-full bg-surface-variant flex items-center justify-center mx-auto mb-4 text-on-surface-variant">
@@ -756,25 +778,25 @@ const Join: React.FC = () => {
                     </div>
                   </motion.div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-8">
+                  <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-8">
                     {/* ── 01 APPLICANT DETAILS ── */}
                     <div>
-                      <div className="flex items-center gap-2.5 mb-4">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#006783]/10 font-mono text-xs font-bold text-[#006783]">
+                      <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                        <span className="px-2 py-0.5 rounded-full bg-[#006783]/10 font-mono text-[11px] sm:text-xs font-bold text-[#006783]">
                           01
                         </span>
-                        <h3 className="font-headline-md text-xl font-bold text-[#001f2a]">
+                        <h3 className="font-headline-md text-lg sm:text-xl font-bold text-[#001f2a]">
                           Applicant Details
                         </h3>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                         <div className="md:col-span-2">
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1 sm:mb-1.5 ml-1">
                             Full Name
                           </label>
                           <div className="relative">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                            <User className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                             <input
                               ref={nameInputRef}
                               type="text"
@@ -783,17 +805,17 @@ const Join: React.FC = () => {
                               onChange={handleFieldChange}
                               required
                               placeholder="e.g. Aarav Sharma"
-                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1 sm:mb-1.5 ml-1">
                             University UID
                           </label>
                           <div className="relative">
-                            <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                            <Hash className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                             <input
                               type="text"
                               name="uid"
@@ -801,17 +823,17 @@ const Join: React.FC = () => {
                               onChange={handleFieldChange}
                               required
                               placeholder="e.g. 23BCS10234"
-                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1 sm:mb-1.5 ml-1">
                             Mobile Number
                           </label>
                           <div className="relative">
-                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                            <Phone className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                             <input
                               type="tel"
                               name="phone"
@@ -820,17 +842,17 @@ const Join: React.FC = () => {
                               required
                               inputMode="tel"
                               placeholder="e.g. 98765 43210"
-                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1 sm:mb-1.5 ml-1">
                             Email
                           </label>
                           <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                            <Mail className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                             <input
                               type="email"
                               name="email"
@@ -838,17 +860,17 @@ const Join: React.FC = () => {
                               onChange={handleFieldChange}
                               required
                               placeholder="alex@cuchd.in"
-                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1 sm:mb-1.5 ml-1">
                             Degree Pursuing
                           </label>
                           <div className="relative">
-                            <GraduationCap className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                            <GraduationCap className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                             <input
                               type="text"
                               name="degree"
@@ -856,16 +878,16 @@ const Join: React.FC = () => {
                               onChange={handleFieldChange}
                               required
                               placeholder="e.g. B.E. CSE"
-                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                              className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
                         <div className="md:col-span-2">
-                          <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-2 ml-1">
+                          <label className="block font-label-sm text-[11px] sm:text-xs uppercase tracking-widest text-on-surface-variant mb-1.5 sm:mb-2 ml-1">
                             Current Year
                           </label>
-                          <div className="grid grid-cols-5 gap-2">
+                          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                             {YEAR_OPTIONS.map((yr) => {
                               const isSelected = formData.year === yr.value;
                               return (
@@ -877,7 +899,7 @@ const Join: React.FC = () => {
                                     if (errorMessage) setErrorMessage(null);
                                     setFormData({ ...formData, year: yr.value });
                                   }}
-                                  className={`py-2.5 px-2 rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                                  className={`py-2 sm:py-2.5 px-1 sm:px-2 rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
                                     isSelected
                                       ? 'bg-gradient-to-r from-[#006783] to-[#005168] text-white border-[#006783] shadow-[0_6px_18px_-4px_rgba(0,103,131,0.45)]'
                                       : 'bg-surface-variant/50 text-on-surface-variant border-outline-variant/30 hover:border-[#00caff] hover:text-[#006783]'
@@ -893,16 +915,16 @@ const Join: React.FC = () => {
                     </div>
 
                     {/* ── 02 PREFERRED TEAMS ── */}
-                    <div className="pt-6 border-t border-outline-variant/25">
-                      <div className="flex items-center gap-2.5 mb-1.5">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#006783]/10 font-mono text-xs font-bold text-[#006783]">
+                    <div className="pt-4 sm:pt-6 border-t border-outline-variant/25">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="px-2 py-0.5 rounded-full bg-[#006783]/10 font-mono text-[11px] sm:text-xs font-bold text-[#006783]">
                           02
                         </span>
-                        <h3 className="font-headline-md text-xl font-bold text-[#001f2a]">
+                        <h3 className="font-headline-md text-lg sm:text-xl font-bold text-[#001f2a]">
                           Preferred Teams
                         </h3>
                       </div>
-                      <p className="text-xs sm:text-sm text-on-surface-variant mb-4">
+                      <p className="text-xs sm:text-sm text-on-surface-variant mb-3 sm:mb-4">
                         Select all the Core Team tracks you would like to be considered for.
                       </p>
 
@@ -933,7 +955,7 @@ const Join: React.FC = () => {
                                   <Icon size={16} />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="text-xs sm:text-sm font-bold truncate">{team.name}</p>
+                                  <p className="text-sm font-bold leading-tight truncate">{team.name}</p>
                                   <p
                                     className={`text-[11px] truncate ${
                                       isSelected ? 'text-white/75' : 'text-on-surface-variant/75'
@@ -963,13 +985,13 @@ const Join: React.FC = () => {
                     </div>
 
                     {/* ── 03 RESUME ── */}
-                    <div className="pt-6 border-t border-outline-variant/25">
-                      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <div className="flex items-center gap-2.5">
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#006783]/10 font-mono text-xs font-bold text-[#006783]">
+                    <div className="pt-4 sm:pt-6 border-t border-outline-variant/25">
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-4">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-[#006783]/10 font-mono text-[11px] sm:text-xs font-bold text-[#006783]">
                             03
                           </span>
-                          <h3 className="font-headline-md text-xl font-bold text-[#001f2a]">
+                          <h3 className="font-headline-md text-lg sm:text-xl font-bold text-[#001f2a]">
                             Resume
                           </h3>
                         </div>
@@ -981,13 +1003,13 @@ const Join: React.FC = () => {
                               setResumeMode('upload');
                               setErrorMessage(null);
                             }}
-                            className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                            className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                               resumeMode === 'upload'
                                 ? 'bg-[#006783] text-white shadow-sm'
                                 : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                           >
-                            <Upload size={13} /> Upload File
+                            <Upload size={12} /> Upload
                           </button>
                           <button
                             type="button"
@@ -995,29 +1017,29 @@ const Join: React.FC = () => {
                               setResumeMode('link');
                               setErrorMessage(null);
                             }}
-                            className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                            className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                               resumeMode === 'link'
                                 ? 'bg-[#006783] text-white shadow-sm'
                                 : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                           >
-                            <LinkIcon size={13} /> Drive Link
+                            <LinkIcon size={12} /> Drive Link
                           </button>
                         </div>
                       </div>
 
                       {resumeMode === 'upload' ? (
                         resumeFile ? (
-                          <div className="flex items-center justify-between gap-3 bg-surface-variant/50 border border-[#00caff]/50 rounded-2xl py-3.5 px-4">
+                          <div className="flex items-center justify-between gap-3 bg-surface-variant/50 border border-[#00caff]/50 rounded-xl sm:rounded-2xl py-3 px-3.5 sm:px-4">
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-[#006783]/10 text-[#006783] flex items-center justify-center shrink-0">
-                                <FileText size={18} />
+                              <div className="w-9 h-9 rounded-xl bg-[#006783]/10 text-[#006783] flex items-center justify-center shrink-0">
+                                <FileText size={17} />
                               </div>
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-on-surface truncate">
+                                <p className="text-xs sm:text-sm font-medium text-on-surface truncate">
                                   {resumeFile.name}
                                 </p>
-                                <p className="text-xs text-on-surface-variant">
+                                <p className="text-[11px] sm:text-xs text-on-surface-variant">
                                   {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB
                                 </p>
                               </div>
@@ -1025,10 +1047,10 @@ const Join: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setResumeFile(null)}
-                              className="p-2 text-on-surface-variant hover:text-red-500 rounded-xl hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
+                              className="p-1.5 text-on-surface-variant hover:text-red-500 rounded-xl hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
                               title="Remove file"
                             >
-                              <X size={18} />
+                              <X size={17} />
                             </button>
                           </div>
                         ) : (
@@ -1039,21 +1061,21 @@ const Join: React.FC = () => {
                             }}
                             onDragLeave={() => setIsDraggingFile(false)}
                             onDrop={handleResumeDrop}
-                            className={`flex flex-col items-center justify-center gap-1.5 w-full border border-dashed rounded-2xl py-6 px-4 cursor-pointer transition-all text-center ${
+                            className={`flex flex-col items-center justify-center gap-1 w-full border border-dashed rounded-xl sm:rounded-2xl py-4 sm:py-6 px-4 cursor-pointer transition-all text-center ${
                               isDraggingFile
                                 ? 'bg-[#00caff]/10 border-[#00caff] scale-[1.01]'
                                 : 'bg-surface-variant/45 border-outline-variant/60 hover:border-[#00caff] hover:bg-white/75'
                             }`}
                           >
-                            <div className="w-10 h-10 rounded-2xl bg-[#006783]/10 text-[#006783] flex items-center justify-center mb-1">
-                              <Upload className="w-5 h-5" />
+                            <div className="w-9 h-9 rounded-xl bg-[#006783]/10 text-[#006783] flex items-center justify-center mb-0.5">
+                              <Upload className="w-4 h-4 sm:w-5 sm:h-5" />
                             </div>
-                            <span className="text-sm font-semibold text-on-surface">
+                            <span className="text-xs sm:text-sm font-semibold text-on-surface">
                               {isDraggingFile
                                 ? 'Drop your resume here'
-                                : 'Drag & drop or click to upload resume'}
+                                : 'Tap or drop to upload resume'}
                             </span>
-                            <span className="text-xs text-on-surface-variant">
+                            <span className="text-[11px] sm:text-xs text-on-surface-variant">
                               PDF, DOC, or DOCX (Max 5MB)
                             </span>
                             <input
@@ -1066,26 +1088,26 @@ const Join: React.FC = () => {
                         )
                       ) : (
                         <div className="relative">
-                          <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                          <LinkIcon className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-4 h-4 sm:w-5 sm:h-5" />
                           <input
                             type="url"
                             name="resume"
                             value={formData.resume}
                             onChange={handleFieldChange}
                             placeholder="https://drive.google.com/..."
-                            className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
+                            className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3 pl-10 sm:pl-12 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all"
                           />
                         </div>
                       )}
                     </div>
 
                     {/* ── 04 STATEMENT OF PURPOSE ── */}
-                    <div className="pt-6 border-t border-outline-variant/25">
-                      <div className="flex items-center gap-2.5 mb-3">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#006783]/10 font-mono text-xs font-bold text-[#006783]">
+                    <div className="pt-4 sm:pt-6 border-t border-outline-variant/25">
+                      <div className="flex items-center gap-2 mb-2.5 sm:mb-3">
+                        <span className="px-2 py-0.5 rounded-full bg-[#006783]/10 font-mono text-[11px] sm:text-xs font-bold text-[#006783]">
                           04
                         </span>
-                        <h3 className="font-headline-md text-xl font-bold text-[#001f2a]">
+                        <h3 className="font-headline-md text-lg sm:text-xl font-bold text-[#001f2a]">
                           Reason to Join
                         </h3>
                       </div>
@@ -1095,14 +1117,14 @@ const Join: React.FC = () => {
                         value={formData.reason}
                         onChange={handleFieldChange}
                         required
-                        rows={4}
+                        rows={3}
                         placeholder="Why do you want to join the ADC Core Team, and what skills or experience do you bring?"
-                        className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-3.5 px-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all resize-y"
+                        className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-xl sm:rounded-2xl py-2.5 sm:py-3.5 px-3.5 sm:px-4 text-sm text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:bg-white focus:border-transparent transition-all resize-y"
                       />
                     </div>
 
                     {errorMessage && (
-                      <div className="bg-red-500/10 border border-red-500/30 text-red-600 rounded-2xl px-4 py-3 text-sm font-medium">
+                      <div className="bg-red-500/10 border border-red-500/30 text-red-600 rounded-xl sm:rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-medium">
                         {errorMessage}
                       </div>
                     )}
@@ -1110,7 +1132,7 @@ const Join: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting || isHiringOpen === null}
-                      className="w-full bg-gradient-to-r from-[#006783] via-[#007797] to-[#005168] text-white py-4 rounded-2xl font-label-md font-bold uppercase tracking-widest hover:shadow-[0_12px_30px_-6px_rgba(0,202,255,0.45)] hover:-translate-y-0.5 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                      className="w-full bg-gradient-to-r from-[#006783] via-[#007797] to-[#005168] text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-label-md font-bold text-xs sm:text-sm uppercase tracking-widest hover:shadow-[0_12px_30px_-6px_rgba(0,202,255,0.45)] hover:-translate-y-0.5 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                       {isSubmitting ? (
                         <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1129,21 +1151,21 @@ const Join: React.FC = () => {
       </section>
 
       {/* ── CUIMS REGISTRATION PROCESS ── */}
-      <div className="relative z-10 px-6 max-w-6xl mx-auto">
-        <div className="rounded-[2.5rem] bg-gradient-to-br from-[#001f2a] via-[#003c52] to-[#006783] text-white p-8 sm:p-10 md:p-12 mb-10 shadow-[0_20px_60px_-15px_rgba(0,103,131,0.35)] relative overflow-hidden">
+      <div className="relative z-10 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="rounded-3xl sm:rounded-[2.5rem] bg-gradient-to-br from-[#001f2a] via-[#003c52] to-[#006783] text-white p-6 sm:p-10 md:p-12 mb-6 sm:mb-10 shadow-[0_20px_60px_-15px_rgba(0,103,131,0.35)] relative overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#00caff]/20 blur-3xl"
           />
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
             <div>
-              <span className="inline-block font-label-sm text-xs font-bold uppercase tracking-[0.2em] text-[#00caff] mb-2">
+              <span className="inline-block font-label-sm text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#00caff] mb-1.5 sm:mb-2">
                 Official University Registration
               </span>
-              <h2 className="text-3xl md:text-5xl font-headline-lg font-bold tracking-tight mb-3">
+              <h2 className="text-2xl sm:text-3xl md:text-5xl font-headline-lg font-bold tracking-tight mb-2 sm:mb-3">
                 HOW TO JOIN VIA CUIMS
               </h2>
-              <p className="text-white/80 font-body-lg text-sm sm:text-base max-w-2xl">
+              <p className="text-white/80 font-body-lg text-xs sm:text-base max-w-2xl">
                 Follow the official student portal step-by-step guide to register for Alexa
                 Developers Community on university records.
               </p>
@@ -1153,25 +1175,25 @@ const Join: React.FC = () => {
                 href={CUIMS_PORTAL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-7 py-3.5 rounded-full bg-[#00caff] hover:bg-[#3ad7ff] text-[#001f2a] font-label-md font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center gap-2 transition-all shadow-lg"
+                className="px-5 py-3 sm:px-7 sm:py-3.5 rounded-full bg-[#00caff] hover:bg-[#3ad7ff] text-[#001f2a] font-label-md font-bold uppercase tracking-wider text-xs sm:text-sm flex items-center gap-2 transition-all shadow-lg"
               >
-                Open CUIMS Portal <ExternalLink size={16} />
+                Open CUIMS Portal <ExternalLink size={15} />
               </a>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5">
           {cuimsSteps.map((s) => (
             <div
               key={s.step}
-              className="glass-card rounded-3xl p-6 border border-white/70 hover:border-[#00caff]/50 transition-all duration-300 shadow-sm flex items-start gap-4"
+              className="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-white/70 hover:border-[#00caff]/50 transition-all duration-300 shadow-sm flex items-start gap-3 sm:gap-4"
             >
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#006783] to-[#004d63] text-white font-mono font-bold flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#006783] to-[#004d63] text-white font-mono text-xs sm:text-base font-bold flex items-center justify-center shrink-0 shadow-md">
                 {s.step}
               </div>
               <div>
-                <h4 className="font-headline-md text-lg font-bold text-on-surface mb-1">
+                <h4 className="font-headline-md text-sm sm:text-lg font-bold text-on-surface mb-0.5 sm:mb-1">
                   {s.title}
                 </h4>
                 <p className="text-on-surface-variant text-xs sm:text-sm leading-relaxed">
