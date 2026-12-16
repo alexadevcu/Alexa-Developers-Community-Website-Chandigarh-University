@@ -5,7 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import {
   Plus, Trash2, Image as ImageIcon, Calendar, Edit3, X, CheckCircle2,
   Activity, LayoutDashboard, Clock, LogOut, Users, Link as LinkIcon, UserCircle, Archive, Pin, History,
-  Award, Globe, Upload, Zap, ClipboardList, Download, ExternalLink, Mail
+  Award, Globe, Upload, Zap, ClipboardList, Download, ExternalLink, Mail, Phone
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchDriveFolderImages } from '../lib/driveExtractor';
@@ -77,6 +77,7 @@ interface CoreTeamApplication {
   id: string;
   name?: string | null;
   uid: string;
+  phone?: string | null;
   email: string;
   year: string;
   degree: string;
@@ -1052,7 +1053,15 @@ const Admin: React.FC = () => {
   };
 
   const applicationTeams = React.useMemo(() => {
-    const teams = new Set(applications.map(a => a.team).filter(Boolean));
+    const teams = new Set<string>();
+    applications.forEach((a) => {
+      if (!a.team) return;
+      a.team
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .forEach((t) => teams.add(t));
+    });
     return Array.from(teams);
   }, [applications]);
 
@@ -1060,13 +1069,18 @@ const Admin: React.FC = () => {
 
   const filteredApplications = React.useMemo(() => {
     return applications.filter(app => {
-      const matchesTeam = applicationsTeamFilter === 'all' || app.team === applicationsTeamFilter;
+      const appTeams = (app.team || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const matchesTeam = applicationsTeamFilter === 'all' || appTeams.includes(applicationsTeamFilter);
       const currentStatus = (app.status || 'pending').toLowerCase();
       const matchesStatus = applicationsStatusFilter === 'all' || currentStatus === applicationsStatusFilter;
       const q = deferredApplicationsSearch.trim().toLowerCase();
       const matchesSearch = !q ||
         app.name?.toLowerCase().includes(q) ||
         app.uid?.toLowerCase().includes(q) ||
+        app.phone?.toLowerCase().includes(q) ||
         app.email?.toLowerCase().includes(q) ||
         app.degree?.toLowerCase().includes(q) ||
         app.team?.toLowerCase().includes(q) ||
@@ -1088,10 +1102,11 @@ const Admin: React.FC = () => {
       }
       return `"${str.replace(/"/g, '""')}"`;
     };
-    const headers = ['Name', 'UID', 'Email', 'Year', 'Degree', 'Team', 'Status', 'Resume', 'Reason', 'Submitted At'];
+    const headers = ['Name', 'UID', 'Phone', 'Email', 'Year', 'Degree', 'Team', 'Status', 'Resume', 'Reason', 'Submitted At'];
     const rows = filteredApplications.map(app => [
       escapeCsv(app.name || ''),
       escapeCsv(app.uid),
+      escapeCsv(app.phone || ''),
       escapeCsv(app.email),
       escapeCsv(app.year),
       escapeCsv(app.degree),
@@ -1675,7 +1690,7 @@ const Admin: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
                 <input
                   type="text"
-                  placeholder="Search by name, UID, email, degree, reason..."
+                  placeholder="Search by name, UID, phone, email, degree, reason..."
                   value={applicationsSearchTerm}
                   onChange={(e) => setApplicationsSearchTerm(e.target.value)}
                   className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] outline-none w-full sm:w-72"
@@ -1751,9 +1766,15 @@ const Admin: React.FC = () => {
                             <span className="font-bold text-slate-900 text-base">{app.name}</span>
                           )}
                           <span className="font-mono font-bold text-slate-700 text-sm bg-slate-100 px-2.5 py-0.5 rounded-full">{app.uid}</span>
-                          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0ea5e9]/10 text-[#0ea5e9]">
-                            {app.team}
-                          </span>
+                          {(app.team || '')
+                            .split(',')
+                            .map((t) => t.trim())
+                            .filter(Boolean)
+                            .map((teamName) => (
+                              <span key={teamName} className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0ea5e9]/10 text-[#0ea5e9]">
+                                {teamName}
+                              </span>
+                            ))}
                           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
                             {app.year} · {app.degree}
                           </span>
@@ -1765,6 +1786,11 @@ const Admin: React.FC = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+                          {app.phone && (
+                            <a href={`tel:${app.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#0ea5e9] font-medium">
+                              <Phone size={14} /> {app.phone}
+                            </a>
+                          )}
                           <a href={`mailto:${app.email}`} className="inline-flex items-center gap-1.5 text-[#0ea5e9] hover:underline font-medium">
                             <Mail size={14} /> {app.email}
                           </a>

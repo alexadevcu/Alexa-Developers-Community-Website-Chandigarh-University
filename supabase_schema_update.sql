@@ -149,6 +149,7 @@ CREATE TABLE IF NOT EXISTS core_team_applications (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name TEXT,
   uid TEXT NOT NULL,
+  phone TEXT,
   email TEXT NOT NULL,
   year TEXT NOT NULL,
   degree TEXT NOT NULL,
@@ -159,9 +160,10 @@ CREATE TABLE IF NOT EXISTS core_team_applications (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Ensure name and status columns exist if table was already created earlier
+-- Ensure name, phone, and status columns exist if table was already created earlier
 ALTER TABLE core_team_applications
 ADD COLUMN IF NOT EXISTS name TEXT,
+ADD COLUMN IF NOT EXISTS phone TEXT,
 ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending';
 
 ALTER TABLE core_team_applications ENABLE ROW LEVEL SECURITY;

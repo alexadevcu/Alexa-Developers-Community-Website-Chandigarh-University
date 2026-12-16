@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Mail, BookOpen, Link as LinkIcon, Users, FileText, Hash, Upload, Lock, MessageCircle, ExternalLink, User } from 'lucide-react';
+import { X, Send, Mail, BookOpen, Link as LinkIcon, Users, FileText, Hash, Upload, Lock, MessageCircle, ExternalLink, User, Phone } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { isValidEmail } from '../lib/utils';
 
@@ -24,6 +24,7 @@ const CoreTeamApplyModal: React.FC<CoreTeamApplyModalProps> = ({ isOpen, onClose
   const [formData, setFormData] = useState({ 
     name: '',
     uid: '', 
+    phone: '',
     email: '', 
     year: '',
     degree: '',
@@ -98,6 +99,12 @@ const CoreTeamApplyModal: React.FC<CoreTeamApplyModalProps> = ({ isOpen, onClose
       setErrorMessage("Please enter your full name.");
       return;
     }
+
+    const phoneDigits = formData.phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setErrorMessage("Please enter a valid 10 to 15 digit mobile number.");
+      return;
+    }
     
     if (!isValidEmail(formData.email)) {
       setErrorMessage("Please enter a valid, complete email address (e.g. name@example.com or student@cuchd.in).");
@@ -139,6 +146,7 @@ const CoreTeamApplyModal: React.FC<CoreTeamApplyModalProps> = ({ isOpen, onClose
         .insert([{
           name: formData.name.trim(),
           uid: formData.uid.trim(),
+          phone: formData.phone.trim(),
           email: formData.email.trim(),
           year: formData.year.trim(),
           degree: formData.degree.trim(),
@@ -159,7 +167,7 @@ const CoreTeamApplyModal: React.FC<CoreTeamApplyModalProps> = ({ isOpen, onClose
       setErrorMessage(null);
       setResumeFile(null);
       setResumeMode('upload');
-      setFormData({ name: '', uid: '', email: '', year: '', degree: '', resume: '', team: '', reason: '' });
+      setFormData({ name: '', uid: '', phone: '', email: '', year: '', degree: '', resume: '', team: '', reason: '' });
     } catch (error: unknown) {
       console.error("Error submitting application:", error);
       setIsSubmitting(false);
@@ -286,6 +294,22 @@ const CoreTeamApplyModal: React.FC<CoreTeamApplyModalProps> = ({ isOpen, onClose
                         onChange={handleChange}
                         required
                         placeholder="e.g. 21BCSXXXX"
+                        className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-2.5 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:border-transparent transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-label-sm uppercase tracking-widest text-on-surface-variant mb-1.5 ml-1">Mobile Number</label>
+                    <div className="relative">
+                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 w-5 h-5" />
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleChange}
+                        required
+                        placeholder="e.g. 98765 43210"
                         className="w-full bg-surface-variant/50 border border-outline-variant/30 rounded-2xl py-2.5 pl-12 pr-4 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-[#00caff] focus:border-transparent transition-all"
                       />
                     </div>
