@@ -1,82 +1,93 @@
 # Alexa Developers Community (ADC) - Chandigarh University
 
-Welcome to the official web platform for the **Alexa Developers Community (ADC)** at Chandigarh University. 
+Official web platform for the **Alexa Developers Community (ADC)** at Chandigarh University.
 
-This platform serves as the central hub for the community, showcasing our leadership, events, achievements, and technical initiatives. It is designed to be a highly performant, visually stunning, and dynamic single-page application (SPA).
-
----
-
-## 🌟 Project Overview
-
-ADC CU is a student-led collective pioneering Voice Interfaces, Edge AI integrations, and next-generation developer tooling. This web application reflects that mission by offering a sleek, interactive user experience paired with a powerful, hidden Content Management System (CMS) that allows community leaders to manage content in real-time without writing code.
+It serves as the central hub for events, leadership, alumni legacy, sponsorships, Core Team recruitment, and an authenticated Admin Hub for managing content, applications, and applicant communications in real time.
 
 ---
 
-## 🛠️ Architecture & Tech Stack
+## Architecture & Tech Stack
 
-This project is built using modern web technologies to ensure scalability, speed, and ease of maintenance.
+### Frontend
+- **React 19 + TypeScript + Vite 8** (`react-router-dom` v7 with lazy-loaded route chunks)
+- **Tailwind CSS v4** with custom design tokens and responsive layouts
+- **Framer Motion** for transitions and interactive UI states
+- **Lucide React** & **react-hot-toast** for icons and notifications
+- **Vercel Analytics** (`@vercel/analytics`) in production builds
 
-### **Frontend Engine**
-- **React 19 (via Vite):** The core UI framework, chosen for its fast rendering and robust component ecosystem.
-- **TypeScript:** Enforces type safety across the application, reducing runtime errors and improving code readability.
-- **React Router DOM:** Handles client-side routing, enabling seamless, instant page transitions without full page reloads.
-
-### **Styling & Animations**
-- **Tailwind CSS:** A utility-first CSS framework used for rapid UI development and implementing a cohesive design system.
-- **Framer Motion:** Powers the fluid, hardware-accelerated animations, scroll reveals, and interactive micro-interactions throughout the site.
-- **Lucide React:** A clean, modern icon library used across all components.
-
-### **Backend & Database (BaaS)**
-- **Supabase:** The entire backend infrastructure is powered by Supabase.
-  - **PostgreSQL Database:** Stores all structured data (Events, Team Members, Hall of Fame).
-  - **Supabase Auth:** Handles secure administrator login and session management.
-  - **Supabase Storage:** Manages the uploading and serving of dynamic assets like event posters.
-
-### **Deployment & Orchestration**
-- **Vercel:** The application is easily deployable on Vercel. Because this is a React SPA, routing is explicitly handled via the `vercel.json` file at the root, which rewrites all incoming URL requests back to `index.html`.
-- **Docker:** Multi-stage `Dockerfile` and `docker-compose.yml` are included for isolated development and scalable production deployment behind an Nginx reverse proxy.
+### Backend, Storage & Serverless APIs
+- **Supabase**
+  - **PostgreSQL + RLS**: Stores events, team rosters, legacy profiles, hall of fame entries, sponsors, site settings (`core_team_hiring_open`), and Core Team applications.
+  - **Supabase Auth**: Protects `/admin` via `sessionStorage`-persisted admin sessions and `<ProtectedRoute>`.
+  - **Supabase Storage**: Public media buckets plus a **private `resumes` bucket** for applicant PDF/DOC/DOCX uploads (served to admins via short-lived signed URLs).
+  - **Database Webhooks**: Triggers automated confirmation emails on new `core_team_applications` inserts.
+- **Vercel Serverless Functions (`/api/*`)**
+  - `api/drive-folder.ts`: Server-side Google Drive folder extractor using `GOOGLE_API_KEY`.
+  - `api/send-confirmation.ts`: Sends an automated confirmation email via Gmail SMTP (`nodemailer`) on `INSERT` into `core_team_applications`, authenticated via `x-webhook-secret`.
+  - `api/send-application-email.ts`: Sends personal emails from Admin to individual applicants via Gmail SMTP after verifying the caller's Supabase Auth JWT.
+  - `api/_mailer.ts`: Shared `nodemailer` Gmail SMTP transporter and HTML escaping/validation utilities.
 
 ---
 
-## 🧭 Core Features & How They Work
+## Core Features
 
-### 1. Dynamic Public Pages
-The public-facing website pulls data directly from the Supabase database in real-time.
-- **Home:** Features a high-impact hero video, dynamic faculty mentor listings, and a showcase of past sponsors.
-- **Events:** Displays chronological lists of upcoming and past events. Posters are fetched from Supabase Storage.
-- **Team:** A categorized, responsive grid (Presidents, Leads, Members) showcasing both the current roster and a historical archive of past batches.
-- **Legacy:** Features the heritage of the chapter, highlighting past Presidents and Vice Presidents, their placements, and their community impact.
-- **Hall of Fame:** Highlights exceptional achievements and global representations by community members.
+### 1. Public Website
+- **Home (`/`)**: Hero showcase, Faculty Adviser & Mentors roster, community stats, and partner/sponsor highlights.
+- **Events (`/events`, `/events/:id`, `/events/:id/highlights`)**: Upcoming and completed events, registration status, external event website links, and Google Drive / uploaded photo galleries.
+- **Team (`/team`, `/team/:id`)**: Categorized current and past batch members with individual detail pages.
+- **Legacy (`/legacy`) & Hall of Fame (`/hall-of-fame`)**: Chapter heritage, alumni leadership placements, and notable student achievements.
+- **Core Team Recruitment (`/join`)**:
+  - Dynamically reflects live hiring state (`site_settings.core_team_hiring_open`).
+  - Collects applicant details (`name`, `uid`, `phone`, `email`, `year`, `degree`, multi-select `team`, `reason`) and accepts either a **private resume upload** (PDF/DOC/DOCX, max 5MB) or a Drive link.
+  - Saves applications directly to Supabase `core_team_applications`, displays the recruitment WhatsApp group invite on submission, and triggers an automated confirmation email via Supabase Webhook → `/api/send-confirmation`.
 
-### 2. Admin Dashboard (CMS)
-The platform includes a hidden, authenticated Admin Panel (accessible via `/admin`) that allows core team members to manage the website's content.
-
-**Admin Capabilities:**
-- **Authentication:** Protected by Supabase Auth and a custom `<ProtectedRoute>` wrapper. Unauthenticated users are redirected to a secure login screen.
-- **Event Management:** Create, edit, or delete events. Upload posters directly to Supabase storage, and toggle event registration statuses.
-- **Team Management:** Add or update team members. Features advanced local **Search** and **Sort** (by Name, Role, Batch, or Custom Order Index) to easily manage large rosters.
-- **Legacy Management:** Manage the chapter's alumni leaders, tracking their tenures, current placements, and key contributions with role constraints.
-- **Hall of Fame Management:** Curate top achievements with specialized categorizations.
-
-### 3. Database Structure
-The application relies on three primary Supabase tables:
-1. `events`: Stores event metadata (Name, Date, Status, Description, Poster URL, Registration Link).
-2. `team_members`: Stores member profiles (Name, Role, Category, LinkedIn, Bio, Batch Year, Current/Past Status, Order Index).
-3. `legacy_members`: Stores historical leadership profiles (Name, Role, Tenure, Company, Location, Bio, Contributions).
-4. `hall_of_fame`: Stores achievement records (Member Name, Event Name, Category, Photo URL).
-
-*(All tables are ordered predictably using dedicated `order_index` or timestamp columns).*
+### 2. Admin Hub (`/admin`)
+Protected by Supabase Auth (`AdminLogin` + `ProtectedRoute`) with lazy-loaded tabs:
+- **Events**: Create, edit, pin, archive, delete, and toggle registration status; lightweight list queries with on-demand full-row loading on edit, Drive gallery extraction, search/status/sort controls, and progressive card loading.
+- **Team, Legacy & Hall of Fame**: Full CRUD management with search, sorting, ordering (`order_index`), and image uploads/Drive link previews.
+- **Sponsors**: Manage partner logos, website URLs, and display order.
+- **Applications**:
+  - Toggle Core Team hiring **Open / Closed** globally.
+  - Search by name/UID/phone/email/degree/team/reason, filter by team or status (`pending`, `reviewed`, `shortlisted`, `accepted`, `rejected`), and update application status inline.
+  - Preview private applicant resumes via signed URLs.
+  - Export filtered/all applications to CSV (with spreadsheet formula-injection sanitization).
+  - Delete individual applications or bulk-delete filtered applications (automatically cleaning up uploaded resume files in storage).
+  - **Send Personal Email**: Compose and send emails to any applicant directly from the club Gmail via `/api/send-application-email` using editable templates (*Interview Invite*, *Shortlisted*, *Welcome / Accepted*, or custom).
 
 ---
 
-## 🎨 UI/UX Design Philosophy
+## Database Schema
 
-The application is built with a premium, modern aesthetic in mind:
-- **Glassmorphism:** Extensive use of `backdrop-blur`, semi-transparent white/dark overlays, and glowing atmospheric orbs to create depth.
-- **GPU Optimization:** Heavy visual effects (like deep blurs) are optimized using `transform-gpu` and hardware acceleration to prevent visual artifacts on mobile browsers (like iOS Safari).
-- **Responsive Layouts:** Complex CSS grids that gracefully degrade from 5-column desktop views down to optimized mobile layouts.
-- **Graceful Fallbacks:** If a profile photo or event poster is missing, the system automatically injects beautiful, theme-aware placeholder icons to preserve the layout integrity.
+Apply [`supabase_schema_update.sql`](./supabase_schema_update.sql) in the Supabase SQL Editor to configure the required columns, tables, RLS policies, and private `resumes` storage bucket policies:
+- `events`
+- `team_members`
+- `legacy_members`
+- `hall_of_fame`
+- `sponsors`
+- `site_settings`
+- `core_team_applications`
 
 ---
 
-*This README serves as the architectural source of truth for the ADC CU web platform. It is designed to help future developers, leads, and contributors understand the ecosystem at a glance.*
+## Local Setup & Environment Variables
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env` and fill in your values:
+   - `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` — Supabase project credentials.
+   - `VITE_WEB3FORMS_ACCESS_KEY` — Web3Forms key for the Contact modal.
+   - `GOOGLE_API_KEY` — Server-side Google Drive API key (for `/api/drive-folder`).
+   - `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `WEBHOOK_SECRET`, `EMAIL_FROM_NAME` — Server-only credentials in Vercel Environment Variables for automated confirmation & Admin personal emails.
+3. Run locally or build for production:
+   ```bash
+   npm run dev
+   npm run build
+   ```
+
+### Confirmation Email Webhook Setup (Supabase → Vercel)
+1. Deploy to Vercel with `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `WEBHOOK_SECRET`, and optional `EMAIL_FROM_NAME` configured in **Vercel → Project Settings → Environment Variables**.
+2. In **Supabase → Database → Webhooks**, create an `INSERT` webhook on `core_team_applications` pointing to `https://<your-domain>/api/send-confirmation` with headers:
+   - `Content-Type: application/json`
+   - `x-webhook-secret: <your WEBHOOK_SECRET>`
