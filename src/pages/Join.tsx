@@ -117,6 +117,7 @@ const Join: React.FC = () => {
   const [isHiringOpen, setIsHiringOpen] = useState<boolean | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const formSectionRef = useRef<HTMLElement>(null);
+  const applicationCardRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
@@ -193,6 +194,14 @@ const Join: React.FC = () => {
       nameInputRef.current?.focus({ preventScroll: true });
     }, 550);
   };
+
+  useEffect(() => {
+    if (!isSuccess) return;
+    const frameId = requestAnimationFrame(() => {
+      applicationCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [isSuccess]);
 
   const handleFieldChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (errorMessage) setErrorMessage(null);
@@ -674,7 +683,7 @@ const Join: React.FC = () => {
           </div>
 
           {/* RIGHT COLUMN: Elevated Glassmorphic Application Card (first on mobile) */}
-          <div className="order-1 lg:order-2 lg:col-span-7">
+          <div ref={applicationCardRef} className="order-1 lg:order-2 lg:col-span-7 scroll-mt-24">
             <div className="relative bg-white/85 backdrop-blur-2xl border border-white/80 rounded-3xl sm:rounded-[2.5rem] shadow-[0_20px_55px_-15px_rgba(0,103,131,0.2)] overflow-hidden">
               {/* Top Gradient Accent Bar */}
               <div className="w-full h-1.5 bg-gradient-to-r from-[#00caff] via-[#0ea5e9] to-[#006783]" />
