@@ -1,4 +1,4 @@
-import React, { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import toast, { Toaster } from 'react-hot-toast';
@@ -133,6 +133,121 @@ const MemberAvatar: React.FC<{ url: string | null; name: string; size?: string }
   );
 });
 
+const FALLBACK_EVENT_POSTER = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=400';
+
+interface EventAdminCardProps {
+  event: Event;
+  onToggleRegistration: (id: string, currentStatus: boolean) => void;
+  onTogglePin: (id: string, currentStatus: boolean) => void;
+  onToggleArchive: (id: string, currentStatus: boolean) => void;
+  onEdit: (event: Event) => void;
+  onDelete: (id: string) => void;
+}
+
+const EventAdminCard: React.FC<EventAdminCardProps> = memo(({
+  event,
+  onToggleRegistration,
+  onTogglePin,
+  onToggleArchive,
+  onEdit,
+  onDelete,
+}) => {
+  const posterSrc = toDirectImageUrl(event.poster_url, 400) || FALLBACK_EVENT_POSTER;
+  const websiteUrl = getEventWebsite(event);
+  const startDateText = useMemo(() => new Date(event.event_date).toLocaleDateString(), [event.event_date]);
+  const endDateText = useMemo(() => (event.end_date ? new Date(event.end_date).toLocaleDateString() : null), [event.end_date]);
+  const regOpen = event.status === 'upcoming' && (event.is_registration_open ?? true);
+
+  return (
+    <div className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col">
+      <div className="relative h-44 bg-slate-100">
+        <img
+          src={posterSrc}
+          alt={event.name}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-2.5 left-2.5 flex gap-2">
+          <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded ${event.status === 'upcoming' ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'}`}>
+            {event.status}
+          </span>
+          <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-white text-[#0ea5e9]">
+            {event.type}
+          </span>
+        </div>
+        <div className="absolute top-2.5 right-2.5 flex gap-2">
+          {event.is_pinned && <span className="p-1 rounded bg-amber-100 text-amber-700"><Pin size={12} className="fill-amber-700" /></span>}
+          {event.is_archived && <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-red-100 text-red-700">Archived</span>}
+        </div>
+      </div>
+      <div className="p-4 flex-grow flex flex-col">
+        <h3 className="font-display text-lg font-bold text-slate-800 mb-1 line-clamp-1">{event.name}</h3>
+        <div className="flex flex-wrap items-center gap-2 text-slate-400 text-xs mb-4">
+          <div className="flex items-center gap-1">
+            <Calendar size={12} className="text-[#0ea5e9]" />
+            {startDateText}
+          </div>
+          {endDateText && (
+            <>
+              <span>-</span>
+              <div className="flex items-center gap-1">{endDateText}</div>
+            </>
+          )}
+        </div>
+        <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+          <button
+            onClick={() => onToggleRegistration(event.id, event.is_registration_open ?? true)}
+            className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded flex items-center gap-1 transition-colors ${
+              regOpen
+                ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                : 'text-red-700 bg-red-50 hover:bg-red-100'
+            }`}
+          >
+            <CheckCircle2 size={11} />
+            {regOpen ? 'Reg Open' : 'Reg Closed'}
+          </button>
+          <div className="flex gap-1 items-center">
+            {websiteUrl && (
+              <a
+                href={websiteUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="p-1.5 rounded text-slate-400 hover:text-[#0ea5e9] hover:bg-sky-50 transition-colors"
+                title="Visit Event Website"
+              >
+                <Globe size={16} />
+              </a>
+            )}
+            <button
+              onClick={() => onTogglePin(event.id, event.is_pinned ?? false)}
+              className={`p-1.5 rounded transition-colors ${event.is_pinned ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-50'}`}
+              title="Toggle Pin"
+            >
+              <Pin size={16} />
+            </button>
+            <button
+              onClick={() => onToggleArchive(event.id, event.is_archived ?? false)}
+              className={`p-1.5 rounded transition-colors ${event.is_archived ? 'text-red-500 bg-red-50' : 'text-slate-400 hover:text-red-500 hover:bg-slate-50'}`}
+              title="Toggle Archive"
+            >
+              <Archive size={16} />
+            </button>
+            <button onClick={() => onEdit(event)} className="text-slate-400 hover:text-[#0ea5e9] p-1.5 rounded hover:bg-slate-50 transition-colors" title="Edit Event">
+              <Edit3 size={16} />
+            </button>
+            <button onClick={() => onDelete(event.id)} className="text-slate-400 hover:text-red-500 p-1.5 rounded hover:bg-slate-50 transition-colors" title="Delete Event">
+              <Trash2 size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 const Admin: React.FC = () => {
   const navigate = useNavigate();
@@ -157,12 +272,15 @@ const Admin: React.FC = () => {
   const [eventsSortBy, setEventsSortBy] = useState<'date_desc' | 'date_asc' | 'name'>('date_desc');
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isEventDetailsLoading, setIsEventDetailsLoading] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [eventForm, setEventForm] = useState<Partial<Event>>({ status: 'upcoming', is_registration_open: true, is_archived: false, is_pinned: false });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [visibleEventsCount, setVisibleEventsCount] = useState(12);
+  const activeEditEventIdRef = useRef<string | null>(null);
 
-  const filteredAndSortedEvents = React.useMemo(() => {
+  const filteredAndSortedEvents = useMemo(() => {
     let result = events;
     if (deferredEventsSearch) {
       const lowerQuery = deferredEventsSearch.toLowerCase();
@@ -179,41 +297,86 @@ const Admin: React.FC = () => {
         result = result.filter(e => e.status === eventsStatusFilter && !e.is_archived);
       }
     }
+    if (eventsSortBy === 'name') {
+      return [...result].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    const timestamps = new Map<string, number>();
+    result.forEach(e => timestamps.set(e.id, Date.parse(e.event_date) || 0));
     return [...result].sort((a, b) => {
-      if (eventsSortBy === 'date_desc') return new Date(b.event_date).getTime() - new Date(a.event_date).getTime();
-      if (eventsSortBy === 'date_asc') return new Date(a.event_date).getTime() - new Date(b.event_date).getTime();
-      if (eventsSortBy === 'name') return a.name.localeCompare(b.name);
-      return 0;
+      const tA = timestamps.get(a.id) ?? 0;
+      const tB = timestamps.get(b.id) ?? 0;
+      return eventsSortBy === 'date_desc' ? tB - tA : tA - tB;
     });
   }, [events, deferredEventsSearch, eventsStatusFilter, eventsSortBy]);
 
+  const visibleEvents = useMemo(
+    () => filteredAndSortedEvents.slice(0, visibleEventsCount),
+    [filteredAndSortedEvents, visibleEventsCount]
+  );
+
   const fetchEvents = async () => {
     setEventsLoading(true);
-    const { data, error } = await supabase.from('events').select('*').order('created_at', { ascending: false }).limit(500);
-    if (!error && data) setEvents(data);
+    const listColumns =
+      'id, name, type, event_date, end_date, poster_url, status, is_registration_open, is_archived, is_pinned, venue, website_url, website_label, show_external_website, description';
+    let { data, error } = await supabase
+      .from('events')
+      .select(listColumns)
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    if (error && (error.message.includes('website_url') || error.message.includes('website_label') || error.message.includes('show_external_website'))) {
+      const fallback = await supabase
+        .from('events')
+        .select('id, name, type, event_date, end_date, poster_url, status, is_registration_open, is_archived, is_pinned, venue, description')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
+
+    if (!error && data) setEvents(data as Event[]);
     setEventsLoading(false);
   };
 
   const resetEventForm = () => {
+    activeEditEventIdRef.current = null;
     setEventForm({ status: 'upcoming', is_registration_open: true, is_archived: false, is_pinned: false, website_url: '', website_label: '' });
-    setSelectedFile(null); setPreviewUrl(null); setEditingEventId(null);
+    setSelectedFile(null); setPreviewUrl(null); setEditingEventId(null); setIsEventDetailsLoading(false);
   };
 
-  const handleEventEdit = (event: Event) => {
-    const extractedWebsite = getEventWebsite(event) || '';
-    const extractedLabel = getEventWebsiteLabel(event);
-    setEventForm({ 
-      ...event, 
-      website_url: event.website_url || extractedWebsite,
-      website_label: event.website_label || (extractedLabel !== 'Official Event Website' ? extractedLabel : ''),
-      description: getCleanDescription(event.description),
-      event_date: new Date(event.event_date).toISOString().slice(0, 16),
-      end_date: event.end_date ? new Date(event.end_date).toISOString().slice(0, 16) : ''
-    });
-    setPreviewUrl(event.poster_url); setEditingEventId(event.id); setEventModalOpen(true);
-  };
+  const handleEventEdit = useCallback(async (event: Event) => {
+    const mapEventToForm = (src: Event) => {
+      const extractedWebsite = getEventWebsite(src) || '';
+      const extractedLabel = getEventWebsiteLabel(src);
+      return {
+        ...src,
+        website_url: src.website_url || extractedWebsite,
+        website_label: src.website_label || (extractedLabel !== 'Official Event Website' ? extractedLabel : ''),
+        description: getCleanDescription(src.description),
+        event_date: new Date(src.event_date).toISOString().slice(0, 16),
+        end_date: src.end_date ? new Date(src.end_date).toISOString().slice(0, 16) : ''
+      };
+    };
 
-  const handleEventDelete = async (id: string) => {
+    activeEditEventIdRef.current = event.id;
+    setEventForm(mapEventToForm(event));
+    setPreviewUrl(event.poster_url);
+    setEditingEventId(event.id);
+    setEventModalOpen(true);
+
+    // Fetch heavy fields (gallery_urls, rich guidelines) on demand instead of upfront for all events
+    setIsEventDetailsLoading(true);
+    const { data: fullEvent, error } = await supabase.from('events').select('*').eq('id', event.id).single();
+    if (activeEditEventIdRef.current !== event.id) return;
+    if (error) {
+      toast.error('Could not load full event details');
+    } else if (fullEvent) {
+      setEventForm(mapEventToForm(fullEvent as Event));
+    }
+    setIsEventDetailsLoading(false);
+  }, []);
+
+  const handleEventDelete = useCallback(async (id: string) => {
     if (!window.confirm('Delete this event? Cannot be undone.')) return;
     const { error } = await supabase.from('events').delete().eq('id', id);
     if (!error) {
@@ -221,7 +384,7 @@ const Admin: React.FC = () => {
       toast.success('Event deleted successfully');
     }
     else toast.error('Error: ' + error.message);
-  };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
@@ -375,34 +538,40 @@ const Admin: React.FC = () => {
     finally { setIsUploading(false); }
   };
 
-  const toggleRegistration = async (id: string, currentStatus: boolean) => {
+  const toggleRegistration = useCallback(async (id: string, currentStatus: boolean) => {
     const newStatus = !currentStatus;
     const { error } = await supabase.from('events').update({ is_registration_open: newStatus }).eq('id', id);
     if (!error) {
       setEvents(prev => prev.map(e => e.id === id ? { ...e, is_registration_open: newStatus } : e));
       toast.success(`Registration ${newStatus ? 'opened' : 'closed'}`);
     } else toast.error('Failed to update: ' + error.message);
-  };
+  }, []);
 
-  const toggleArchive = async (id: string, currentStatus: boolean) => {
+  const toggleArchive = useCallback(async (id: string, currentStatus: boolean) => {
     const { error } = await supabase.from('events').update({ is_archived: !currentStatus }).eq('id', id);
     if (!error) {
       setEvents(prev => prev.map(e => e.id === id ? { ...e, is_archived: !currentStatus } : e));
       toast.success(`Event ${!currentStatus ? 'archived' : 'unarchived'}`);
     } else toast.error('Failed to update archive status');
-  };
+  }, []);
 
-  const togglePin = async (id: string, currentStatus: boolean) => {
+  const togglePin = useCallback(async (id: string, currentStatus: boolean) => {
     const { error } = await supabase.from('events').update({ is_pinned: !currentStatus }).eq('id', id);
     if (!error) {
       setEvents(prev => prev.map(e => e.id === id ? { ...e, is_pinned: !currentStatus } : e));
       toast.success(`Event ${!currentStatus ? 'pinned' : 'unpinned'}`);
     } else toast.error('Failed to update pin status');
-  };
+  }, []);
 
-  const totalEvents = events.length;
-  const upcomingCount = events.filter(e => e.status === 'upcoming').length;
-  const completedCount = events.filter(e => e.status === 'completed').length;
+  const { totalEvents, upcomingCount, completedCount } = useMemo(() => {
+    let upcoming = 0;
+    let completed = 0;
+    for (const e of events) {
+      if (e.status === 'upcoming') upcoming += 1;
+      else if (e.status === 'completed') completed += 1;
+    }
+    return { totalEvents: events.length, upcomingCount: upcoming, completedCount: completed };
+  }, [events]);
 
   // ══════════════════════════════════════════════════════════════════════
   //  TEAM STATE & LOGIC
@@ -1295,12 +1464,12 @@ const Admin: React.FC = () => {
                   type="text" 
                   placeholder="Search events..." 
                   value={eventsSearchTerm}
-                  onChange={(e) => setEventsSearchTerm(e.target.value)}
+                  onChange={(e) => { setEventsSearchTerm(e.target.value); setVisibleEventsCount(12); }}
                   className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#0ea5e9]/20 outline-none w-full sm:w-64"
                 />
                 <select
                   value={eventsStatusFilter}
-                  onChange={(e) => setEventsStatusFilter(e.target.value as any)}
+                  onChange={(e) => { setEventsStatusFilter(e.target.value as 'all' | 'upcoming' | 'completed' | 'archived'); setVisibleEventsCount(12); }}
                   className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#0ea5e9]/20 outline-none w-full sm:w-auto cursor-pointer"
                 >
                   <option value="all">All Events</option>
@@ -1310,7 +1479,7 @@ const Admin: React.FC = () => {
                 </select>
                 <select
                   value={eventsSortBy}
-                  onChange={(e) => setEventsSortBy(e.target.value as any)}
+                  onChange={(e) => { setEventsSortBy(e.target.value as 'date_desc' | 'date_asc' | 'name'); setVisibleEventsCount(12); }}
                   className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#0ea5e9]/20 outline-none w-full sm:w-auto cursor-pointer"
                 >
                   <option value="date_desc">Newest First</option>
@@ -1335,80 +1504,36 @@ const Admin: React.FC = () => {
                   <Calendar size={36} className="text-slate-300 mx-auto mb-3" />
                   <p className="text-slate-500 font-semibold">No events found.</p>
                 </div>
-              ) : filteredAndSortedEvents.map(event => (
-                <div key={event.id} className="content-auto bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col">
-                  <div className="relative h-44 bg-slate-100">
-                    <img
-                      src={toDirectImageUrl(event.poster_url, 600) || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600'}
-                      alt={event.name}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2.5 left-2.5 flex gap-2">
-                      <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded ${event.status === 'upcoming' ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'}`}>{event.status}</span>
-                      <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-white text-[#0ea5e9]">{event.type}</span>
-                    </div>
-                    <div className="absolute top-2.5 right-2.5 flex gap-2">
-                      {event.is_pinned && <span className="p-1 rounded bg-amber-100 text-amber-700"><Pin size={12} className="fill-amber-700" /></span>}
-                      {event.is_archived && <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-red-100 text-red-700">Archived</span>}
-                    </div>
-                  </div>
-                  <div className="p-4 flex-grow flex flex-col">
-                    <h3 className="font-display text-lg font-bold text-slate-800 mb-1 line-clamp-1">{event.name}</h3>
-                    <div className="flex flex-wrap items-center gap-2 text-slate-400 text-xs mb-4">
-                      <div className="flex items-center gap-1">
-                        <Calendar size={12} className="text-[#0ea5e9]" />
-                        {new Date(event.event_date).toLocaleDateString()}
-                      </div>
-                      {event.end_date && (
-                        <>
-                          <span>-</span>
-                          <div className="flex items-center gap-1">
-                            {new Date(event.end_date).toLocaleDateString()}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button onClick={() => toggleRegistration(event.id, event.is_registration_open ?? true)}
-                        className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded flex items-center gap-1 transition-colors ${
-                          (event.status === 'upcoming' && (event.is_registration_open ?? true))
-                            ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                            : 'text-red-700 bg-red-50 hover:bg-red-100'
-                        }`}>
-                        <CheckCircle2 size={11} />
-                        {(event.status === 'upcoming' && (event.is_registration_open ?? true)) ? 'Reg Open' : 'Reg Closed'}
-                      </button>
-                      <div className="flex gap-1 items-center">
-                        {getEventWebsite(event) && (
-                          <a 
-                            href={getEventWebsite(event)!} 
-                            target="_blank" 
-                            rel="noreferrer" 
-                            className="p-1.5 rounded text-slate-400 hover:text-[#0ea5e9] hover:bg-sky-50 transition-colors" 
-                            title="Visit Event Website"
-                          >
-                            <Globe size={16} />
-                          </a>
-                        )}
-                        <button onClick={() => togglePin(event.id, event.is_pinned ?? false)} 
-                          className={`p-1.5 rounded transition-colors ${event.is_pinned ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-50'}`} title="Toggle Pin">
-                          <Pin size={16} />
-                        </button>
-                        <button onClick={() => toggleArchive(event.id, event.is_archived ?? false)} 
-                          className={`p-1.5 rounded transition-colors ${event.is_archived ? 'text-red-500 bg-red-50' : 'text-slate-400 hover:text-red-500 hover:bg-slate-50'}`} title="Toggle Archive">
-                          <Archive size={16} />
-                        </button>
-                        <button onClick={() => handleEventEdit(event)} className="text-slate-400 hover:text-[#0ea5e9] p-1.5 rounded hover:bg-slate-50 transition-colors" title="Edit Event"><Edit3 size={16} /></button>
-                        <button onClick={() => handleEventDelete(event.id)} className="text-slate-400 hover:text-red-500 p-1.5 rounded hover:bg-slate-50 transition-colors" title="Delete Event"><Trash2 size={16} /></button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              ) : visibleEvents.map(event => (
+                <EventAdminCard
+                  key={event.id}
+                  event={event}
+                  onToggleRegistration={toggleRegistration}
+                  onTogglePin={togglePin}
+                  onToggleArchive={toggleArchive}
+                  onEdit={handleEventEdit}
+                  onDelete={handleEventDelete}
+                />
               ))}
             </div>
+            {!eventsLoading && visibleEventsCount < filteredAndSortedEvents.length && (
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisibleEventsCount(prev => prev + 12)}
+                  className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm hover:border-[#0ea5e9] hover:text-[#0ea5e9] transition-colors shadow-sm"
+                >
+                  Load More ({filteredAndSortedEvents.length - visibleEventsCount} remaining)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleEventsCount(filteredAndSortedEvents.length)}
+                  className="px-4 py-2.5 rounded-xl text-slate-500 hover:text-slate-800 font-semibold text-sm transition-colors"
+                >
+                  Show All ({filteredAndSortedEvents.length})
+                </button>
+              </div>
+            )}
           </>
         )}
 
@@ -2153,9 +2278,9 @@ const Admin: React.FC = () => {
               <div className="bg-slate-50 border-t border-slate-200 p-5 flex justify-end gap-3 shrink-0">
                 <button type="button" onClick={() => { setEventModalOpen(false); resetEventForm(); }}
                   className="px-5 py-2.5 font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition-all">Cancel</button>
-                <button type="submit" form="event-form" disabled={isUploading}
+                <button type="submit" form="event-form" disabled={isUploading || isEventDetailsLoading}
                   className="px-6 py-2.5 bg-[#0ea5e9] text-white font-semibold rounded-xl hover:bg-[#0284c7] transition-all flex items-center gap-2 shadow-sm disabled:opacity-50">
-                  {isUploading ? 'Saving...' : (editingEventId ? 'Update Event' : 'Publish Event')}
+                  {isUploading ? 'Saving...' : isEventDetailsLoading ? 'Loading details...' : (editingEventId ? 'Update Event' : 'Publish Event')}
                 </button>
               </div>
             </motion.div>
