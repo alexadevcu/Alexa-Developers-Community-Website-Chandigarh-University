@@ -5,7 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import {
   Plus, Trash2, Image as ImageIcon, Calendar, Edit3, X, CheckCircle2,
   Activity, LayoutDashboard, Clock, LogOut, Users, Link as LinkIcon, UserCircle, Archive, Pin, History,
-  Award, Globe, Upload, Zap, ClipboardList, Download, ExternalLink, Mail, Phone
+  Award, Globe, Upload, Zap, ClipboardList, Download, ExternalLink, Mail, Phone, Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchDriveFolderImages } from '../lib/driveExtractor';
@@ -863,6 +863,10 @@ const Admin: React.FC = () => {
   const [isHiringOpen, setIsHiringOpen] = useState<boolean>(true);
   const [hiringLoading, setHiringLoading] = useState<boolean>(true);
   const [isUpdatingHiring, setIsUpdatingHiring] = useState<boolean>(false);
+  const [emailModalApp, setEmailModalApp] = useState<CoreTeamApplication | null>(null);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
   const extractResumeStoragePath = (resumeValue?: string | null): string | null => {
     if (!resumeValue) return null;
@@ -1050,6 +1054,101 @@ const Admin: React.FC = () => {
     const deletedSet = new Set(idsToDelete);
     setApplications(prev => prev.filter(app => !deletedSet.has(app.id)));
     toast.success(`Deleted ${idsToDelete.length} application(s)`);
+  };
+
+  const applyEmailTemplate = (
+    template: 'interview' | 'shortlisted' | 'accepted' | 'custom',
+    app: CoreTeamApplication
+  ) => {
+    const teamText = app.team?.trim() || 'Core Team';
+    if (template === 'interview') {
+      setEmailSubject(`Interview Invite — ADC CU (${teamText})`);
+      setEmailMessage(
+        `Congratulations! We loved reviewing your application for ${teamText} and would like to invite you for a short interview.\n\nInterview Details:\n- Date: [Enter Date]\n- Time: [Enter Time]\n- Mode / Venue: [Enter Venue or Meet Link]\n\nPlease reply to this email to confirm your availability.`
+      );
+    } else if (template === 'shortlisted') {
+      setEmailSubject(`You're Shortlisted — ADC CU Core Team`);
+      setEmailMessage(
+        `Great news! Your application for ${teamText} has been shortlisted by the ADC Chandigarh University core leads.\n\nWe will reach out shortly via phone or WhatsApp with your interview slot. Stay tuned!`
+      );
+    } else if (template === 'accepted') {
+      setEmailSubject(`Welcome to ADC CU Core Team!`);
+      setEmailMessage(
+        `We are thrilled to welcome you to the Alexa Developers Community, Chandigarh University Core Team (${teamText})!\n\nOur leads will share onboarding steps and next meeting details with you soon.`
+      );
+    } else {
+      setEmailSubject(`Update on your ADC CU Core Team Application`);
+      setEmailMessage('');
+    }
+  };
+
+  const openPersonalEmailModal = (app: CoreTeamApplication) => {
+    setEmailModalApp(app);
+    applyEmailTemplate('custom', app);
+  };
+
+  const closePersonalEmailModal = () => {
+    if (isSendingEmail) return;
+    setEmailModalApp(null);
+    setEmailSubject('');
+    setEmailMessage('');
+  };
+
+  const handleSendPersonalEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailModalApp) return;
+
+    const trimmedSubject = emailSubject.trim();
+    const trimmedMessage = emailMessage.trim();
+    if (!trimmedSubject) {
+      toast.error('Please enter an email subject');
+      return;
+    }
+    if (!trimmedMessage) {
+      toast.error('Please enter a personal message');
+      return;
+    }
+
+    setIsSendingEmail(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast.error('Admin session expired. Please log in again.');
+        return;
+      }
+
+      const response = await fetch('/api/send-application-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          to: emailModalApp.email,
+          recipientName: emailModalApp.name || '',
+          subject: trimmedSubject,
+          message: trimmedMessage,
+        }),
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const result = contentType.includes('application/json') ? await response.json() : null;
+
+      if (!response.ok) {
+        toast.error(result?.error || `Failed to send email (HTTP ${response.status})`);
+        return;
+      }
+
+      toast.success(`Email sent to ${emailModalApp.email}`);
+      setEmailModalApp(null);
+      setEmailSubject('');
+      setEmailMessage('');
+    } catch (error) {
+      console.error('Personal email error:', error);
+      toast.error('Network error while sending email');
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
   const applicationTeams = React.useMemo(() => {
@@ -1823,6 +1922,14 @@ const Admin: React.FC = () => {
                           <option value="rejected">Rejected</option>
                         </select>
                         <button
+                          type="button"
+                          onClick={() => openPersonalEmailModal(app)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0ea5e9] hover:text-white hover:bg-[#0ea5e9] border border-[#0ea5e9]/30 px-3 py-2 rounded-xl transition-colors"
+                          title={`Send personal email to ${app.email}`}
+                        >
+                          <Send size={14} /> Email
+                        </button>
+                        <button
                           onClick={() => handleApplicationDelete(app.id, app.uid)}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-white hover:bg-red-500 border border-red-200 px-3 py-2 rounded-xl transition-colors"
                           title="Delete Application"
@@ -2464,6 +2571,149 @@ const Admin: React.FC = () => {
                 <button type="submit" form="sponsor-form" disabled={isSponsorSaving}
                   className="px-6 py-2.5 bg-[#0ea5e9] text-white font-semibold rounded-xl hover:bg-[#0284c7] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                   {isSponsorSaving ? 'Saving...' : (editingSponsorId ? 'Update Sponsor' : 'Add Sponsor')}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── PERSONAL EMAIL MODAL ──────────────────────────────────────── */}
+      <AnimatePresence>
+        {emailModalApp && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closePersonalEmailModal}
+              className="absolute inset-0 bg-slate-900/50"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
+              className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+            >
+              <div className="bg-white border-b border-slate-200 p-5 flex justify-between items-center shrink-0">
+                <div>
+                  <h2 className="text-xl font-display font-bold text-slate-800 flex items-center gap-2">
+                    <Mail size={20} className="text-[#0ea5e9]" /> Send Personal Email
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    To <span className="font-semibold text-slate-700">{emailModalApp.name || emailModalApp.uid}</span> ({emailModalApp.email})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closePersonalEmailModal}
+                  disabled={isSendingEmail}
+                  className="text-slate-400 hover:text-slate-600 disabled:opacity-40"
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto flex-1">
+                <form id="personal-email-form" onSubmit={handleSendPersonalEmail} className="space-y-4">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div>
+                      <span className="font-semibold text-slate-700">UID:</span> {emailModalApp.uid}
+                      {emailModalApp.team && (
+                        <>
+                          {' · '}
+                          <span className="font-semibold text-slate-700">Team(s):</span> {emailModalApp.team}
+                        </>
+                      )}
+                    </div>
+                    <span className="text-slate-400">Sent via club Gmail</span>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      Quick Templates (editable)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => applyEmailTemplate('interview', emailModalApp)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0ea5e9] hover:text-[#0ea5e9] transition-colors"
+                      >
+                        Interview Invite
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyEmailTemplate('shortlisted', emailModalApp)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0ea5e9] hover:text-[#0ea5e9] transition-colors"
+                      >
+                        Shortlisted
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyEmailTemplate('accepted', emailModalApp)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0ea5e9] hover:text-[#0ea5e9] transition-colors"
+                      >
+                        Welcome / Accepted
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyEmailTemplate('custom', emailModalApp)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-slate-400 text-slate-600 transition-colors"
+                      >
+                        Clear Message
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Subject *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={200}
+                      value={emailSubject}
+                      onChange={(e) => setEmailSubject(e.target.value)}
+                      placeholder="Subject line..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:border-[#0ea5e9] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Message *</label>
+                    <textarea
+                      required
+                      rows={7}
+                      maxLength={10000}
+                      value={emailMessage}
+                      onChange={(e) => setEmailMessage(e.target.value)}
+                      placeholder="Write your personal message to the student..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:border-[#0ea5e9] outline-none leading-relaxed resize-y"
+                    />
+                    <p className="text-xs text-slate-400 mt-1.5">
+                      Greeting (&ldquo;Hi {emailModalApp.name || 'there'},&rdquo;) and ADC Chandigarh University sign-off are added automatically.
+                    </p>
+                  </div>
+                </form>
+              </div>
+
+              <div className="bg-slate-50 border-t border-slate-200 p-5 flex justify-end gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={closePersonalEmailModal}
+                  disabled={isSendingEmail}
+                  className="px-5 py-2.5 font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition-all disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="personal-email-form"
+                  disabled={isSendingEmail}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0ea5e9] text-white font-semibold rounded-xl hover:bg-[#0284c7] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send size={16} />
+                  {isSendingEmail ? 'Sending...' : 'Send Email'}
                 </button>
               </div>
             </motion.div>
